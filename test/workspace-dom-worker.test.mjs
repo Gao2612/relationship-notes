@@ -2,7 +2,7 @@
 // 其他页面照常可用；Worker 回复后自动显示结果。环境见 src/test-support/dom-harness.mjs。
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { openWorkspace, closeAllWindows, wait } from '../src/test-support/dom-harness.mjs';
+import { openWorkspace, closeAllWindows, until } from '../src/test-support/dom-harness.mjs';
 
 test.afterEach(() => closeAllWindows());
 
@@ -38,8 +38,7 @@ test('large chats are analysed in the background worker without blocking navigat
   await p.choose(identity[1], '小禾');
   p.workerControl.hold();
   await p.click('确认并导入');
-  await wait(300);
-  assert.match(p.text(), /导入完成/);
+  await until(() => /导入完成/.test(p.text()), { message: '导入未完成' });
   assert.match(p.text(), /正在后台统计有记录的日期（4000 条消息）/, '导入结果页的日期统计在后台进行');
 
   await p.click('记录与评分');
@@ -54,8 +53,8 @@ test('large chats are analysed in the background worker without blocking navigat
   assert.ok(p.workerControl.jobs >= 1, '已把分析交给 Worker');
 
   p.workerControl.release();
-  await wait(1500);
   await p.click('记录与评分');
+  await until(() => !/正在后台分析/.test(p.text()), { timeout: 20000, message: 'Worker 结果未送达' });
   await p.click('关系分析');
   assert.doesNotMatch(p.text(), /正在后台分析/);
   assert.match(p.text(), /关系互动指数/);

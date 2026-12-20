@@ -2,7 +2,7 @@
 // data-expression 中原先按源码文本匹配的对应断言。环境见 src/test-support/dom-harness.mjs。
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { openWorkspace, closeAllWindows, wait } from '../src/test-support/dom-harness.mjs';
+import { openWorkspace, closeAllWindows, wait, until } from '../src/test-support/dom-harness.mjs';
 
 const options = { timeout: 60000 };
 test.afterEach(() => closeAllWindows());
@@ -56,7 +56,7 @@ test('start guide steps navigate to import, identity and scoring', options, asyn
     const target = guideButton(label);
     assert.ok(target, label);
     target.click();
-    await wait(150);
+    await wait(20);
   };
   await go('导入聊天');
   assert.deepEqual(selectedTab(d, 1), ['导入文件']);
@@ -76,7 +76,7 @@ test('identity step preselects “我”, swaps with ⇄ and shows a polite stat
   await p.mount();
   const { d } = p;
   await p.click('载入内置示例聊天（虚构）');
-  await wait(500);
+  await until(() => /确认聊天双方/.test(p.text()));
   const identity = () =>
     [...d.querySelectorAll('select')]
       .filter(select => [...select.options].some(option => option.textContent === '小禾'))
@@ -86,7 +86,7 @@ test('identity step preselects “我”, swaps with ⇄ and shows a polite stat
   assert.deepEqual(identity(), ['小禾', '我']);
   await p.click('⇄ 交换');
   await p.click('确认并导入');
-  await wait(500);
+  await until(() => d.querySelector('.rn-toast'));
   const toast = d.querySelector('.rn-toast');
   assert.ok(toast, '导入后出现提示条');
   assert.equal(toast.getAttribute('role'), 'status');
@@ -94,8 +94,7 @@ test('identity step preselects “我”, swaps with ⇄ and shows a polite stat
   const close = toast.querySelector('button[aria-label="关闭提示"]');
   assert.ok(close);
   close.click();
-  await wait(100);
-  assert.equal(d.querySelector('.rn-toast'), null, '点 × 关闭提示条');
+  await until(() => d.querySelector('.rn-toast') === null, { message: '点 × 关闭提示条' });
 });
 
 test('daily timeline: source filter, accessible charts, gap markers and folded details', options, async () => {
