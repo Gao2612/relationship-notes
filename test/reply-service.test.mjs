@@ -6,7 +6,7 @@ import {
   createMediaAnalysisHandler,
   createTimelineAnalysisHandler,
   apply
-} from './reply-service.js';
+} from '../reply-service.js';
 const input = {
   provider: 'p',
   model: 'm',

@@ -7,8 +7,8 @@ import {
   parseModelJson,
   systemPrompt,
   AFFINITY_DIMENSIONS
-} from './affinity-service.js';
-import { apply as applyHost } from './index.js';
+} from '../affinity-service.js';
+import { apply as applyHost } from '../index.js';
 
 const body = {
   self: '我',

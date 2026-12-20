@@ -369,6 +369,6 @@ $$
 - [统一路线图](docs/IMPLEMENTATION-ROADMAP.md)
 - [第三方项目评估](docs/THIRD-PARTY-EVALUATION.md)
 - [已知问题](docs/KNOWN-ISSUES.md)
-- 历史备份与验证日志归档在 `docs/archive/`（`backups/`、`reviews/`、`logs/`、`legacy/`），仅是历史材料，不参与构建与测试。
+- 历次复审记录与旧公式图归档在 `docs/archive/`（`reviews/`、`images/`），仅是历史材料，不参与构建与测试；更早的备份、日志与旧代码可从 git 历史找回。
 
-主代码采用 MIT License；PDF.js 适用其 Apache 2.0 许可证，见 `PDFJS-LICENSE.md`。回复原则仅参考通用沟通方法，不附带 Tong Skill 原始素材或人物口吻。
+主代码采用 MIT + NO CLAUDE License（MITNC-1.0，全文见 `LICENSE`）；PDF.js 适用其 Apache 2.0 许可证，见 `PDFJS-LICENSE.md`。回复原则仅参考通用沟通方法，不附带 Tong Skill 原始素材或人物口吻。

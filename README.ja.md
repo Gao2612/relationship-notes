@@ -371,6 +371,6 @@ $$
 - [統合ロードマップ](docs/IMPLEMENTATION-ROADMAP.md)（中国語）
 - [サードパーティプロジェクトの評価](docs/THIRD-PARTY-EVALUATION.md)（中国語）
 - [既知の問題](docs/KNOWN-ISSUES.md)（中国語）
-- 過去のバックアップと検証ログは `docs/archive/`（`backups/`、`reviews/`、`logs/`、`legacy/`）に保管しています。過去の資料にすぎず、ビルドやテストには使いません。
+- 過去のレビュー記録と旧数式画像は `docs/archive/`（`reviews/`、`images/`）に保管しています。過去の資料にすぎず、ビルドやテストには使いません。それ以前のバックアップ、ログ、旧コードは git 履歴から復元できます。
 
-メインのコードは MIT License です。PDF.js には Apache 2.0 ライセンスが適用されます（`PDFJS-LICENSE.md` を参照）。返信の原則は一般的なコミュニケーションの方法だけを参考にしており、Tong Skill の元素材や人物の口調は含んでいません。
+メインのコードは MIT + NO CLAUDE License（MITNC-1.0、全文は `LICENSE` を参照）です。PDF.js には Apache 2.0 ライセンスが適用されます（`PDFJS-LICENSE.md` を参照）。返信の原則は一般的なコミュニケーションの方法だけを参考にしており、Tong Skill の元素材や人物の口調は含んでいません。

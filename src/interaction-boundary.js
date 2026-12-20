@@ -1,5 +1,7 @@
 // Conservative, local recognition of present, directly expressed boundaries.
 // Keep requests for space visible even when they are phrased politely as questions.
+import { memoText } from './shared/memo.js';
+
 const QUOTED = /[“「『‘"][^”」』’"]*[”」』’"]/g;
 const REPORTED = /(?:她|他|朋友|同事|对方|有人).*(?:说|表示|告诉)|(?:台词|原话|引用)/;
 const PAST = /^(?:我)?(?:以前|从前|曾经|之前|过去|当时|那时|那天)/;
@@ -11,7 +13,8 @@ const STOP =
   /(?:不要|别)(?:再)?(?:联系我(?!的|们|老板|朋友|同事|家人)|给我发|发消息|发信息|打扰我|找我)|请别再发|停止联系|(?:我们|咱们)(?:就)?(?:(?:不要|别)(?:再)?|不再)(?:联系|聊天)/;
 const PERSONAL_OBJECT = /^(?:的|这样|这么|这种|那样|那么|那种|妈妈|爸爸|父母|朋友|同事|老板)/;
 
-function clauses(text) {
+// 返回的数组被 boundary / negative 共享，只读。
+const clauses = memoText(function clauses(text) {
   const direct = String(text ?? '').replace(QUOTED, '');
   const sentences = direct.match(/[^。！？!?；;\n]+[。！？!?；;\n]*/g) || [];
   return sentences
@@ -19,7 +22,7 @@ function clauses(text) {
     .flatMap(sentence => sentence.split(/[，,]|但是|不过|然而|可是|但(?=我|你|请|别|不要|不想|不愿|现在)/))
     .map(part => part.trim())
     .filter(Boolean);
-}
+});
 
 function currentClause(part) {
   return (
@@ -30,7 +33,7 @@ function currentClause(part) {
   );
 }
 
-export function boundary(text) {
+export const boundary = memoText(function boundary(text) {
   return clauses(text).some(part => {
     if (!currentClause(part)) return false;
     // "能不能别再联系我？" asks for an action; its question mark does not revoke it.
@@ -47,9 +50,9 @@ export function boundary(text) {
     }
     return /^不再联系我(?:了)?[。！!\s]*$/.test(part);
   });
-}
+});
 
-export function negative(text) {
+export const negative = memoText(function negative(text) {
   if (boundary(text)) return true;
   return clauses(text).some(part => {
     if (!currentClause(part) || /[?？]/.test(part)) return false;
@@ -66,4 +69,4 @@ export function negative(text) {
       return false;
     return /(?:[和跟]你(?:聊天|见面|交流)|你让我|我对你).{0,8}(?:不舒服|很烦|生气)/.test(part);
   });
-}
+});

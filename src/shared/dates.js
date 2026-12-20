@@ -1,5 +1,7 @@
+import { memoText } from './memo.js';
+
 // 无时区导出时间统一按上海本地时间解释。
-export function shanghaiTimestamp(value) {
+function parseShanghaiTimestamp(value) {
   if (typeof value === 'string') value = value.trim();
   if (value === null || value === undefined || value === '') return null;
   if (value instanceof Date) return Number.isFinite(value.getTime()) ? value.getTime() : null;
@@ -31,6 +33,10 @@ export function shanghaiTimestamp(value) {
   const millis = Date.parse(value.trim());
   return Number.isFinite(millis) ? millis : null;
 }
+// 同一个时间字符串会被多项分析反复解析，按字符串缓存。
+const parseTimestampText = memoText(parseShanghaiTimestamp);
+export const shanghaiTimestamp = value =>
+  typeof value === 'string' ? parseTimestampText(value) : parseShanghaiTimestamp(value);
 
 // Intl.DateTimeFormat 的构造开销远大于 format 本身；日期键在分析中按消息逐条计算，必须复用同一个实例。
 const SHANGHAI_DAY = new Intl.DateTimeFormat('en-CA', {
@@ -40,13 +46,15 @@ const SHANGHAI_DAY = new Intl.DateTimeFormat('en-CA', {
   day: '2-digit'
 });
 
-export function shanghaiDateKey(value) {
+function dateKeyOf(value) {
   if (value === null || value === undefined || value === '') return null;
   const millis = shanghaiTimestamp(value);
   if (millis === null) return null;
   const date = new Date(millis);
   return SHANGHAI_DAY.format(date);
 }
+const dateKeyText = memoText(dateKeyOf);
+export const shanghaiDateKey = value => (typeof value === 'string' ? dateKeyText(value) : dateKeyOf(value));
 export function reviewPeriodRange(period = 'week', anchor = shanghaiDateKey(Date.now())) {
   if (
     !['week', 'month'].includes(period) ||

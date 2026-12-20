@@ -28,4 +28,4 @@
 
 ## 验证
 
-`node --test profile-service.test.mjs` 覆盖显式共享、TTL、联系人隔离、跨窗口排他、未确认资料过滤、精确原文校验、pending/ack、切换联系人清理和宿主注册。
+`node --test test/profile-service.test.mjs` 覆盖显式共享、TTL、联系人隔离、跨窗口排他、未确认资料过滤、精确原文校验、pending/ack、切换联系人清理和宿主注册。

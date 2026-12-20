@@ -2,7 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import vm from 'node:vm';
-import { apply as applyHost } from './index.js';
+import { apply as applyHost } from '../index.js';
 
 function loadClient() {
   const entries = [];
@@ -35,7 +35,7 @@ function loadClient() {
     performance,
     window: { __ModuleLoader__: { load: entry => entries.push(entry) } }
   };
-  vm.runInNewContext(readFileSync(new URL('./client.js', import.meta.url), 'utf8'), sandbox, {
+  vm.runInNewContext(readFileSync(new URL('../client.js', import.meta.url), 'utf8'), sandbox, {
     timeout: 10000,
     filename: 'client.js'
   });

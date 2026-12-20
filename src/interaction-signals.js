@@ -1,6 +1,7 @@
 import { boundary, negative } from './interaction-boundary.js';
 export { boundary, negative } from './interaction-boundary.js';
 import { shanghaiTimestamp, shanghaiDateKey } from './shared/dates.js';
+import { memoText } from './shared/memo.js';
 import { scoringMessage, sceneGroups, replyContext, directedRequest } from './interaction-context.js';
 // One conservative signal vocabulary for daily and overall views.
 // 「?」不等于提问：反问、道谢、赌气都带问号，先排除这些句式再判。
@@ -19,7 +20,7 @@ function stripTail(text) {
   }
   return value;
 }
-export const question = text => {
+export const question = memoText(text => {
   text = directText(text);
   if (!text) return false;
   const clauses = (text.match(/[^，,。！!；;\n?？]+[?？]?/g) || []).map(part =>
@@ -34,8 +35,8 @@ export const question = text => {
     if (/(?:不|没)(?:怎么样|如何)$/.test(body)) return false;
     return ASK_STRONG.test(body);
   });
-};
-export function emotionalSharing(text) {
+});
+export const emotionalSharing = memoText(function emotionalSharing(text) {
   return directText(text)
     .split(/[。！？!?，,\n]/)
     .some(part => {
@@ -44,8 +45,8 @@ export function emotionalSharing(text) {
         part
       );
     });
-}
-export function sharing(text) {
+});
+export const sharing = memoText(function sharing(text) {
   const direct = directText(text);
   return (
     emotionalSharing(direct) ||
@@ -62,16 +63,16 @@ export function sharing(text) {
       );
     })
   );
-}
+});
 
 export const acknowledgment = text =>
   /^(?:(?:好(?:的|呀|啊)?|嗯+|收到|了解|明白(?:了)?|谢谢|没问题|知道了)[，,。！!\s]*)+$/.test(text.trim());
-function directText(text) {
+const directText = memoText(function directText(text) {
   const value = String(text).replace(/[“「『‘"][^”」』’"]*[”」』’"]/g, '');
   return (value.match(/[^。！？!?；;\n]+[。！？!?；;\n]?/g) || [])
     .filter(part => !/(?:她|他|朋友|同事|对方|有人).*(?:说|表示|告诉)|(?:台词|原话|引用)/.test(part))
     .join('');
-}
+});
 const positivePatterns = [
   {
     kind: 'affection',
@@ -94,7 +95,8 @@ const positivePatterns = [
     pattern: /(?:谢谢(?:你)?|谢了|辛苦(?:你)?了|抱抱|亲亲|❤️|❤|🥰|😍|😘)/g
   }
 ];
-export function positiveSignal(text) {
+// 结果对象会被多处共享（缓存），冻结防止调用方改写。
+export const positiveSignal = memoText(function positiveSignal(text) {
   let best = { kind: 'none', label: '未识别正向表达', weight: 0 };
   for (const part of directText(text).split(/[。！？!?，,\n]/)) {
     if (
@@ -114,8 +116,8 @@ export function positiveSignal(text) {
       }
     }
   }
-  return best;
-}
+  return Object.freeze(best);
+});
 export const positive = text => positiveSignal(text).weight > 0;
 
 export const interactionDetectors = { question, sharing, positive, boundary: negative };
@@ -133,7 +135,7 @@ export function isPlaceholder(text) {
       .trim()
   );
 }
-export function perfunctory(text) {
+export const perfunctory = memoText(function perfunctory(text) {
   const body = String(text ?? '')
     .replace(/\s+/g, ' ')
     .trim();
@@ -142,20 +144,20 @@ export function perfunctory(text) {
   if (question(body) || positive(body)) return false;
   if (brushOffPattern.test(body) || fillerOnlyPattern.test(body)) return true;
   return emojiOnlyPattern.test(body);
-}
-export function lowContent(text) {
+});
+export const lowContent = memoText(function lowContent(text) {
   const body = String(text ?? '').trim();
   if (isPlaceholder(body)) return false;
   if (!body || question(body) || positive(body) || sharing(body)) return false;
   return body.replace(/[。！!，,、~～…？?\s]/g, '').length <= 5;
-}
+});
 const SESSION_GAP_MINUTES = 120;
 const CONFLICT_PATTERN =
   /(?:那我还得|我还得谢谢|行了吧|随便你|都行看你|你看着办|关你什么事|跟你有关系|你什么意思|别说了|算了(?:不说了|别说了)|无语|烦死|想太多|自作多情|说得好像|呵呵|怎么着|你赢了|不想说|懒得说|别问我)/;
 const APPEASE_PATTERN =
   /(?:我只是(?:说|讲|着急|觉得|随口)|没啥啊|没别的意思|你别多想|不是那个意思|我说的是(?:工作|事情)|你决定(?:好)?就行|随口一说)/;
 /** 反讽、赌气、明确不快的措辞。 */
-export function conflict(text) {
+export const conflict = memoText(function conflict(text) {
   const body = directText(text).replace(/\s+/g, ' ').trim();
   const external = /工作|加班|客户|老板|同事|堵车|天气|考试|作业|系统|电脑|手机|自己/;
   const directed = /你让我|你怎么|你总是|你又|跟你|对你|烦死你|随便你|关你什么事|你什么意思|你看着办|你赢了|别问我/;
@@ -165,12 +167,12 @@ export function conflict(text) {
     if (external.test(part) && !directed.test(part)) return false;
     return CONFLICT_PATTERN.test(part);
   });
-}
+});
 /** 事后解释、退让式收尾——通常出现在一次摩擦之后。 */
-export function appeasement(text) {
+export const appeasement = memoText(function appeasement(text) {
   const body = directText(text).replace(/\s+/g, ' ').trim();
   return !conflict(body) && APPEASE_PATTERN.test(body);
-}
+});
 const BURST_GAP_MINUTES = 3;
 const toMillis = shanghaiTimestamp;
 /** Who opened each conversation block, how fast the other side answered, and how empty those answers were. */

@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { createProfileAnalysisHandler } from './reply-service.js';
+import { createProfileAnalysisHandler } from '../reply-service.js';
 const input = { target: '联系人', messages: [{ id: 0, text: '我喜欢做饭' }] };
 const request = body =>
   new Request('http://localhost/api/relationship-notes/profile-analysis', {

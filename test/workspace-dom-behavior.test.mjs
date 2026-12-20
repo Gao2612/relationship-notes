@@ -2,7 +2,7 @@
 // data-expression 中原先按源码文本匹配的对应断言。环境见 src/test-support/dom-harness.mjs。
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { openWorkspace, closeAllWindows, wait } from './src/test-support/dom-harness.mjs';
+import { openWorkspace, closeAllWindows, wait } from '../src/test-support/dom-harness.mjs';
 
 const options = { timeout: 60000 };
 test.afterEach(() => closeAllWindows());

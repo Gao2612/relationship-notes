@@ -92,17 +92,13 @@ export function changeRelationProfile(contact, action = {}, now = Date.now()) {
   return { ...contact, relationProfile: next, relationProfileUpdatedAt: now };
 }
 
-const timelineCache = new WeakMap();
 function contactDays(contact) {
   if (Array.isArray(contact?.timelineAnalysis?.days) && contact.timelineAnalysis.days.length)
     return contact.timelineAnalysis.days;
   const messages = contact?.messages;
   if (!Array.isArray(messages)) return [];
-  const cached = timelineCache.get(messages);
-  if (cached) return cached;
-  const days = analyzeDailyTimeline(messages, contact.self, contact.target, contact.interactionCorrections || []).days;
-  timelineCache.set(messages, days);
-  return days;
+  // analyzeDailyTimeline 自带按消息数组的缓存（并且会核对发言人和更正是否相同）。
+  return analyzeDailyTimeline(messages, contact.self, contact.target, contact.interactionCorrections || []).days;
 }
 
 const dayTime = date => {

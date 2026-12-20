@@ -2,7 +2,7 @@
 // 其他页面照常可用；Worker 回复后自动显示结果。环境见 src/test-support/dom-harness.mjs。
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { openWorkspace, closeAllWindows, wait } from './src/test-support/dom-harness.mjs';
+import { openWorkspace, closeAllWindows, wait } from '../src/test-support/dom-harness.mjs';
 
 test.afterEach(() => closeAllWindows());
 
