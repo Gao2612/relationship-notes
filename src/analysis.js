@@ -35,8 +35,20 @@ const topics = [
   ['兴趣活动', /(摄影|爬山|跑步|游泳|电影|音乐|画画|阅读|旅行|做饭|游戏|骑行|看展)/]
 ];
 const dayKey = shanghaiDateKey;
+// 每日时间线被时间线页、AI 分析天数、关系阶段等多处用同一份消息调用；按消息数组记住最近一次结果。
+// 返回值是共享的，调用方只读（与 Worker 分流缓存的约定相同）。
+const dailyTimelineCache = new WeakMap();
 /** Daily activity and explicitly worded target-side affinity cues. Counts are evidence, not mind-reading. */
 export function analyzeDailyTimeline(messages, self, target, corrections = []) {
+  if (!Array.isArray(messages)) return computeDailyTimeline(messages, self, target, corrections);
+  const list = Array.isArray(corrections) && corrections.length ? corrections : null,
+    hit = dailyTimelineCache.get(messages);
+  if (hit && hit.self === self && hit.target === target && hit.corrections === list) return hit.value;
+  const value = computeDailyTimeline(messages, self, target, corrections);
+  dailyTimelineCache.set(messages, { self, target, corrections: list, value });
+  return value;
+}
+function computeDailyTimeline(messages, self, target, corrections = []) {
   const list = selected(messages, self, target),
     groups = new Map(),
     rawCorrections = Array.isArray(corrections) ? corrections : [];
@@ -243,6 +255,9 @@ export const messageChannel = m =>
 /** 按 QQ / 微信分别统计有记录的日期数之和（AI 聊天分析按来源逐日生成总结）。 */
 export function timelineDayCount(messages, self, target, corrections = []) {
   const list = Array.isArray(messages) ? messages : [];
+  const qq = list.filter(m => messageChannel(m) === 'qq').length;
+  // 只有一种来源时（最常见），该来源的日期就是整份聊天的日期，直接复用整份时间线。
+  if (qq === 0 || qq === list.length) return analyzeDailyTimeline(list, self, target, corrections).days.length;
   return (
     analyzeDailyTimeline(
       list.filter(m => messageChannel(m) === 'qq'),

@@ -25,12 +25,16 @@ const labels = {
   continuation: '承接或补充信息'
 };
 export function interactionCorrectionIndex(corrections = [], messages = []) {
+  const index = new Map();
+  // 没有任何更正时（最常见）不必为每条消息计算旧版哈希键。
+  if (!corrections?.length) return index;
   const legacy = new Map();
   for (const message of messages) {
-    const key = legacyInteractionEvidenceKey(message);
-    legacy.set(key, [...(legacy.get(key) || []), message]);
+    const key = legacyInteractionEvidenceKey(message),
+      list = legacy.get(key);
+    if (list) list.push(message);
+    else legacy.set(key, [message]);
   }
-  const index = new Map();
   for (const correction of corrections) {
     const sources = correction.sources?.length ? correction.sources : [{ key: correction.key }];
     for (const source of sources) {
@@ -42,9 +46,9 @@ export function interactionCorrectionIndex(corrections = [], messages = []) {
   return index;
 }
 export function isInteractionExcluded(message, kind, corrections = []) {
-  const key = interactionEvidenceKey(message);
   const index = corrections instanceof Map ? corrections : interactionCorrectionIndex(corrections, [message]);
-  const correction = index.get(key + '|' + kind);
+  if (!index.size) return false;
+  const correction = index.get(interactionEvidenceKey(message) + '|' + kind);
   return (
     correction?.excluded === true && (correction.expectedText === undefined || correction.expectedText === message.text)
   );
