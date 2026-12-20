@@ -3,7 +3,7 @@
 // 只覆盖渲染装配与主流程，不替代各模块的行为测试。环境见 src/test-support/dom-harness.mjs。
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { openWorkspace, closeAllWindows, wait } from './src/test-support/dom-harness.mjs';
+import { openWorkspace, closeAllWindows, wait } from '../src/test-support/dom-harness.mjs';
 
 test(
   'built client renders in a real DOM, imports the sample chat, shows every page and restores from IndexedDB',

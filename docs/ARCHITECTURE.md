@@ -50,7 +50,7 @@
 - 每个 `OPS` 条目的依赖字段已按实现核对：`CORE`（messages / self / target / interactionCorrections），时段与关系分析加 `affinityV3`，关系阶段加 `relationProfile` / `timelineAnalysis`。新增或修改这些函数读取的联系人字段时，必须同步更新 `OPS`。
 - 来源筛选后的联系人按（联系人, 来源）缓存（`sourceView`），避免每次渲染新建消息数组让缓存失效。
 
-测试：`src/analysis-offload.test.mjs`（假 Worker，含 esbuild 式只读命名空间）、`analysis-worker-bundle.test.mjs`（执行 `client.js` 内嵌的 Worker 源码）、`workspace-dom-worker.test.mjs`（jsdom 中模拟 Worker，导入 4000 条消息观察等待与完成）。
+测试：`src/analysis-offload.test.mjs`（假 Worker，含 esbuild 式只读命名空间）、`test/analysis-worker-bundle.test.mjs`（执行 `client.js` 内嵌的 Worker 源码）、`test/workspace-dom-worker.test.mjs`（jsdom 中模拟 Worker，导入 4000 条消息观察等待与完成）。
 
 ## 遗留文件归档
 
@@ -67,15 +67,11 @@
 
 2026-11-19 三次清理：删除与 `docs/archive/backups/` 内容相同的 `src/workspace.js.before-timeline-fix`，以及与 `locale/*.json` 内容相同、无引用的 `locale/locale/` 嵌套目录；v2.3 公式图 `好感线索分-数学公式.jpg` 移入 `docs/archive/images/`（仅作历史参考，当前公式见 [AFFINITY-V3](AFFINITY-V3.md)）。
 
-## 一次性迁移工具
-
-旧 `port-engine.mjs` 已移至 `tools/port-engine.mjs`。默认运行直接退出，`--help` 只显示说明。只有显式 `--overwrite` 才考虑执行，且必须同时满足批准原型和当前 engine 的 SHA256 基线。已有手改、缺失原型或基线变化都会中止；不得通过随意更新哈希绕过保护。
-
-工具写入前使用排他文件创建备份到 `tools/backups/`，并再次核对目标未并发变更。错误字符串清单写到 `tools/generated/`，不再制造无运行用途的 `src/parser-errors.json`。备份及生成目录不属于发布源码，发布打包需排除。这是历史迁移工具，正常构建不应调用。
+2026-12-20 四次清理：删除 `docs/archive/backups/`、`docs/archive/logs/`、`docs/archive/legacy/`（旧版代码副本、`.before-*` 备份与验证日志，均无引用，需要时从 git 历史恢复）；只保留 `docs/archive/reviews/`（复审记录）与 `docs/archive/images/`。根目录的测试移入 `test/`，`verify-v3.mjs` 一并运行 `src/**` 与 `test/` 下的 `*.test.mjs`。删除已不存在的 `tools/port-engine.mjs` 说明。
 
 ## 检查与发布
 
-当前构建由 `build.mjs` 负责，测试入口为 `verify-v3.mjs`（含真实 DOM 冒烟测试 `workspace-dom.test.mjs`，需先 `pnpm install`）。源码格式由 Prettier 统一（`pnpm run format` / `format:check`，配置见 `.prettierrc.json`），全部源码（含 `src/workspace.js`）均已格式化。测试中的源码文本断言一律经 `src/test-support/compact-source.mjs` 规范化后再匹配，不依赖排版；用户可见行为优先写成真实 DOM 测试（`workspace-dom.test.mjs`、`workspace-dom-behavior.test.mjs`，环境在 `src/test-support/dom-harness.mjs`）。GitHub Actions（`.github/workflows/ci.yml`）在每次推送与 PR 上运行格式检查、构建一致性检查（重新构建后 `client.js` 与 `locale/*.json` 不得有差异）、全部测试和打包预览。模块变更要覆盖相应行为；归档只需检查运行引用和构建链路。测试 runner、构建和包清单由主集成任务维护。
+当前构建由 `build.mjs` 负责，测试入口为 `verify-v3.mjs`（含真实 DOM 冒烟测试 `test/workspace-dom.test.mjs`，需先 `pnpm install`）。源码格式由 Prettier 统一（`pnpm run format` / `format:check`，配置见 `.prettierrc.json`），全部源码（含 `src/workspace.js`）均已格式化。测试中的源码文本断言一律经 `src/test-support/compact-source.mjs` 规范化后再匹配，不依赖排版；用户可见行为优先写成真实 DOM 测试（`test/workspace-dom.test.mjs`、`test/workspace-dom-behavior.test.mjs`，环境在 `src/test-support/dom-harness.mjs`）。GitHub Actions（`.github/workflows/ci.yml`）在每次推送与 PR 上运行格式检查、构建一致性检查（重新构建后 `client.js` 与 `locale/*.json` 不得有差异）、全部测试和打包预览。模块变更要覆盖相应行为；归档只需检查运行引用和构建链路。测试 runner、构建和包清单由主集成任务维护。
 
 发布源码与安装产物应来自同一版本；GitHub 源码不得含真实聊天、本人样例、媒体、备份、凭据及本机日志。归档仅用于保留历史来源，安装包应按 `package.json.files` 的明确清单分发，不把归档当可执行入口。
 

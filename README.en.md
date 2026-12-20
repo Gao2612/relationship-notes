@@ -371,6 +371,6 @@ Tests verify implementation behavior; they cannot prove that the rules accuratel
 - [Unified roadmap](docs/IMPLEMENTATION-ROADMAP.md) (Chinese)
 - [Third-party project evaluation](docs/THIRD-PARTY-EVALUATION.md) (Chinese)
 - [Known issues](docs/KNOWN-ISSUES.md) (Chinese)
-- Historical backups and verification logs are archived in `docs/archive/` (`backups/`, `reviews/`, `logs/`, `legacy/`). They are historical material only and take no part in builds or tests.
+- Past review records and the old formula image are archived in `docs/archive/` (`reviews/`, `images/`). They are historical material only and take no part in builds or tests; older backups, logs and legacy code can be recovered from git history.
 
-The main code is under the MIT License; PDF.js is under its Apache 2.0 license, see `PDFJS-LICENSE.md`. The reply principles draw only on general communication methods and include no original Tong Skill material or persona voice.
+The main code is under the MIT + NO CLAUDE License (MITNC-1.0, full text in `LICENSE`); PDF.js is under its Apache 2.0 license, see `PDFJS-LICENSE.md`. The reply principles draw only on general communication methods and include no original Tong Skill material or persona voice.

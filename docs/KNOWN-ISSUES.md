@@ -21,7 +21,7 @@
 
 ## 真实 DOM 冒烟测试（2026-11-19 已解决）
 
-此前因无法联网安装 jsdom，回归只有源码断言与纯模块单测。现已加入 `workspace-dom.test.mjs`：devDependencies 新增 `jsdom`、`react`/`react-dom`（18.3.1，与宿主 React 运行时同为 18）和 `fake-indexeddb`，在 jsdom 中用真实 React 渲染构建产物 `client.js`，依次验证：
+此前因无法联网安装 jsdom，回归只有源码断言与纯模块单测。现已加入 `test/workspace-dom.test.mjs`：devDependencies 新增 `jsdom`、`react`/`react-dom`（18.3.1，与宿主 React 运行时同为 18）和 `fake-indexeddb`，在 jsdom 中用真实 React 渲染构建产物 `client.js`，依次验证：
 
 1. 首屏引导渲染出 `.rnw` 工作区；
 2. 载入内置虚构示例 → 选择双方身份 → 导入完成；

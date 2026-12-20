@@ -4,7 +4,7 @@ import { mkdtemp, mkdir, writeFile, readFile, rm } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join, resolve, dirname } from 'node:path';
 import { inflateRawSync } from 'node:zlib';
-import { collectReleaseFiles, zipStage, crc32 } from './tools/package-release.mjs';
+import { collectReleaseFiles, zipStage, crc32 } from '../tools/package-release.mjs';
 function readZip(buffer) {
   const end = buffer.lastIndexOf(Buffer.from([0x50, 0x4b, 0x05, 0x06]));
   assert.ok(end >= 0, 'missing end of central directory');

@@ -4,10 +4,10 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import vm from 'node:vm';
-import * as E from './src/client-engine.js';
-import { slimMessages, rehydrate } from './src/analysis-offload.js';
+import * as E from '../src/client-engine.js';
+import { slimMessages, rehydrate } from '../src/analysis-offload.js';
 
-const client = readFileSync(new URL('./client.js', import.meta.url), 'utf8');
+const client = readFileSync(new URL('../client.js', import.meta.url), 'utf8');
 
 function workerSource() {
   // 赋值形如 ANALYSIS_WORKER_SOURCE = "…" 或压缩后的 ANALYSIS_WORKER_SOURCE='…'。

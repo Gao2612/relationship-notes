@@ -1,11 +1,11 @@
-import { createInterpretationView } from './src/interpretation-view.js';
+import { createInterpretationView } from '../src/interpretation-view.js';
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
-import * as analysis from './src/client-engine.js';
-import { suggestNextSteps } from './src/suggestions.js';
-import { compactSource } from './src/test-support/compact-source.mjs';
-const text = compactSource(fs.readFileSync(new URL('./src/workspace.js', import.meta.url), 'utf8')),
+import * as analysis from '../src/client-engine.js';
+import { suggestNextSteps } from '../src/suggestions.js';
+import { compactSource } from '../src/test-support/compact-source.mjs';
+const text = compactSource(fs.readFileSync(new URL('../src/workspace.js', import.meta.url), 'utf8')),
   body = text
     .slice(text.indexOf('function Replies('), text.indexOf('function Settings('))
     .replace(
