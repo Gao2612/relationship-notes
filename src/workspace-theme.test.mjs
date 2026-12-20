@@ -3,9 +3,9 @@ import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { THEME_CSS } from './workspace-theme.js';
 import { css } from './workspace.js';
-import { compactSource } from './test-support/compact-source.mjs';
+import { compactSource, workspaceSource } from './test-support/compact-source.mjs';
 
-const source = compactSource(readFileSync(new URL('./workspace.js', import.meta.url), 'utf8'));
+const source = compactSource(workspaceSource());
 
 test('theme layer is appended after the legacy styles so it wins the cascade', () => {
   assert.ok(css.includes(THEME_CSS));

@@ -2,9 +2,9 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import * as E from './client-engine.js';
-import { compactSource } from './test-support/compact-source.mjs';
+import { compactSource, workspaceSource } from './test-support/compact-source.mjs';
 
-const source = compactSource(readFileSync(new URL('./workspace.js', import.meta.url), 'utf8'));
+const source = compactSource(workspaceSource());
 const start = source.indexOf('async function analyzeTimeline(');
 const end = source.indexOf('function commitImport()', start);
 const functionSource = source.slice(start, end);

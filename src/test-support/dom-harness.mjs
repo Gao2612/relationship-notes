@@ -12,6 +12,21 @@ import { createRoot } from 'react-dom/client';
 globalThis.IS_REACT_ACT_ENVIRONMENT = true;
 const clientSource = readFileSync(new URL('../../client.js', import.meta.url), 'utf8');
 export const wait = ms => act(async () => new Promise(resolve => setTimeout(resolve, ms)));
+/** 等到条件成立（每 10ms 检查一次），超时报错；比固定等待快，也不会因机器慢而偶发失败。 */
+export async function until(check, { timeout = 5000, message = '等待条件超时' } = {}) {
+  const deadline = Date.now() + timeout;
+  for (;;) {
+    let ok = false;
+    try {
+      ok = Boolean(check());
+    } catch {}
+    if (ok) return;
+    if (Date.now() > deadline) throw new assert.AssertionError({ message });
+    await wait(10);
+  }
+}
+// 点击等交互后留给 React 副作用与微任务的时间（异步结果请用 until 等待具体条件）。
+const SETTLE_MS = 20;
 
 const opened = [];
 
@@ -167,7 +182,7 @@ export function openWorkspace({ fresh = false, worker = false } = {}) {
     await act(async () => {
       target.dispatchEvent(new w.MouseEvent('click', { bubbles: true }));
     });
-    await wait(150);
+    await wait(SETTLE_MS);
   };
   const choose = async (select, value) => {
     const setter = Object.getOwnPropertyDescriptor(w.HTMLSelectElement.prototype, 'value').set;
@@ -180,11 +195,11 @@ export function openWorkspace({ fresh = false, worker = false } = {}) {
     await act(async () => {
       target.dispatchEvent(new w.KeyboardEvent('keydown', { key, bubbles: true, ...init }));
     });
-    await wait(50);
+    await wait(SETTLE_MS);
   };
   const importSample = async () => {
     await click('载入内置示例聊天（虚构）');
-    await wait(500);
+    await until(() => /确认聊天双方/.test(text()), { message: '示例聊天未进入身份确认' });
     const identity = [...d.querySelectorAll('select')].filter(select =>
       [...select.options].some(option => option.textContent === '小禾')
     );
@@ -192,7 +207,7 @@ export function openWorkspace({ fresh = false, worker = false } = {}) {
     await choose(identity[0], '我');
     await choose(identity[1], '小禾');
     await click('确认并导入');
-    await wait(500);
+    await until(() => /导入完成/.test(text()), { message: '示例聊天未导入完成' });
   };
   const importText = async (name, text) => {
     await click('聊天导入');
@@ -203,7 +218,10 @@ export function openWorkspace({ fresh = false, worker = false } = {}) {
     await act(async () => {
       input.dispatchEvent(new w.Event('change', { bubbles: true }));
     });
-    await wait(600);
+    // 解析完成后出现“我 / 联系人”两个发言人选择框。
+    await until(() => [...d.querySelectorAll('select')].filter(select => select.options.length >= 2).length >= 2, {
+      message: '导入文件未进入身份确认'
+    });
   };
   return {
     workerControl,
@@ -219,7 +237,8 @@ export function openWorkspace({ fresh = false, worker = false } = {}) {
     button: label => buttons().find(b => b.textContent.trim() === label),
     async mount() {
       await act(async () => root.render(React.createElement(() => registrations[0].render())));
-      await wait(300);
+      await until(() => d.querySelector('.rnw'), { message: '工作区未渲染' });
+      await wait(SETTLE_MS);
     },
     async close() {
       await act(async () => root.unmount());

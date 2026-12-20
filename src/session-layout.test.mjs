@@ -3,9 +3,9 @@ import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { sessionPaneLayout, SESSION_BREAKPOINTS } from './session-layout.js';
 import { css } from './workspace.js';
-import { compactSource } from './test-support/compact-source.mjs';
+import { compactSource, workspaceSource } from './test-support/compact-source.mjs';
 
-const source = compactSource(readFileSync(new URL('./workspace.js', import.meta.url), 'utf8'));
+const source = compactSource(workspaceSource());
 
 test('wide layout: list and tools are inline and the buttons mirror the user toggles', () => {
   assert.deepEqual(sessionPaneLayout(1200), {

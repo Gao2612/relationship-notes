@@ -196,11 +196,11 @@ export function buildRelationStage(contact, options = {}) {
   const profile = relationProfile(contact);
   const identity = Boolean(
     contact &&
-      typeof contact.self === 'string' &&
-      contact.self.trim() &&
-      typeof contact.target === 'string' &&
-      contact.target.trim() &&
-      contact.self.trim() !== contact.target.trim()
+    typeof contact.self === 'string' &&
+    contact.self.trim() &&
+    typeof contact.target === 'string' &&
+    contact.target.trim() &&
+    contact.self.trim() !== contact.target.trim()
   );
   const days = Array.isArray(options.days) ? options.days : contactDays(contact);
   const metrics = recentMetrics(days, options.anchor || null);

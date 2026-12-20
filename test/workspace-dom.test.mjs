@@ -3,7 +3,7 @@
 // 只覆盖渲染装配与主流程，不替代各模块的行为测试。环境见 src/test-support/dom-harness.mjs。
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { openWorkspace, closeAllWindows, wait } from '../src/test-support/dom-harness.mjs';
+import { openWorkspace, closeAllWindows, wait, until } from '../src/test-support/dom-harness.mjs';
 
 test(
   'built client renders in a real DOM, imports the sample chat, shows every page and restores from IndexedDB',
@@ -22,8 +22,7 @@ test(
       assert.ok(first.d.querySelector('.rnw'), '工作区根节点');
 
       await first.click('载入内置示例聊天（虚构）');
-      await wait(500);
-      assert.match(first.text(), /确认聊天双方/);
+      await until(() => /确认聊天双方/.test(first.text()));
       const identity = [...first.d.querySelectorAll('select')].filter(select =>
         [...select.options].some(option => option.textContent === '小禾')
       );
@@ -31,8 +30,7 @@ test(
       await first.choose(identity[0], '我');
       await first.choose(identity[1], '小禾');
       await first.click('确认并导入');
-      await wait(500);
-      assert.match(first.text(), /导入完成/);
+      await until(() => /导入完成/.test(first.text()));
       assert.match(first.text(), /小禾/);
 
       const pages = {
@@ -54,13 +52,12 @@ test(
         await first.click(label);
         assert.match(first.text(), expected, label);
       }
-      await wait(800); // 等 350ms 防抖保存落盘。
+      await wait(500); // 等 350ms 防抖保存落盘。
       await first.close();
 
       const second = openWorkspace();
       await second.mount();
-      await wait(500);
-      assert.match(second.text(), /小禾/, '重新打开后从 IndexedDB 恢复联系人');
+      await until(() => /小禾/.test(second.text()), { message: '重新打开后从 IndexedDB 恢复联系人' });
       assert.match(second.text(), /5 条消息/);
       await second.close();
 

@@ -2,7 +2,7 @@
 // data-expression 中原先按源码文本匹配的对应断言。环境见 src/test-support/dom-harness.mjs。
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { openWorkspace, closeAllWindows, wait } from '../src/test-support/dom-harness.mjs';
+import { openWorkspace, closeAllWindows, wait, until } from '../src/test-support/dom-harness.mjs';
 
 const options = { timeout: 60000 };
 test.afterEach(() => closeAllWindows());
@@ -56,7 +56,7 @@ test('start guide steps navigate to import, identity and scoring', options, asyn
     const target = guideButton(label);
     assert.ok(target, label);
     target.click();
-    await wait(150);
+    await wait(20);
   };
   await go('导入聊天');
   assert.deepEqual(selectedTab(d, 1), ['导入文件']);
@@ -76,7 +76,7 @@ test('identity step preselects “我”, swaps with ⇄ and shows a polite stat
   await p.mount();
   const { d } = p;
   await p.click('载入内置示例聊天（虚构）');
-  await wait(500);
+  await until(() => /确认聊天双方/.test(p.text()));
   const identity = () =>
     [...d.querySelectorAll('select')]
       .filter(select => [...select.options].some(option => option.textContent === '小禾'))
@@ -86,7 +86,7 @@ test('identity step preselects “我”, swaps with ⇄ and shows a polite stat
   assert.deepEqual(identity(), ['小禾', '我']);
   await p.click('⇄ 交换');
   await p.click('确认并导入');
-  await wait(500);
+  await until(() => d.querySelector('.rn-toast'));
   const toast = d.querySelector('.rn-toast');
   assert.ok(toast, '导入后出现提示条');
   assert.equal(toast.getAttribute('role'), 'status');
@@ -94,8 +94,7 @@ test('identity step preselects “我”, swaps with ⇄ and shows a polite stat
   const close = toast.querySelector('button[aria-label="关闭提示"]');
   assert.ok(close);
   close.click();
-  await wait(100);
-  assert.equal(d.querySelector('.rn-toast'), null, '点 × 关闭提示条');
+  await until(() => d.querySelector('.rn-toast') === null, { message: '点 × 关闭提示条' });
 });
 
 test('daily timeline: source filter, accessible charts, gap markers and folded details', options, async () => {
@@ -205,4 +204,38 @@ test('settings menu opens, closes on Escape and returns focus to its summary', o
   await p.press(d, 'Escape');
   assert.equal(menu.open, false, 'Esc 关闭菜单');
   assert.equal(d.activeElement, summary, '焦点回到菜单按钮');
+});
+
+test('a complete project backup can be exported and restored from Settings', options, async () => {
+  const p = openWorkspace({ fresh: true });
+  await p.mount();
+  await p.importSample();
+  const { d, w } = p;
+  // 捕获“导出完整项目”生成的文件（client.js 在 jsdom 窗口中运行，用的是窗口的 URL）。
+  const createObjectURL = w.URL.createObjectURL,
+    revokeObjectURL = w.URL.revokeObjectURL;
+  let exported = null;
+  w.URL.createObjectURL = blob => ((exported = blob), 'blob:backup');
+  w.URL.revokeObjectURL = () => {};
+  try {
+    await p.click('设置');
+    await p.click('导出完整项目');
+    await until(() => exported, { message: '没有生成备份文件' });
+    const text = await exported.text();
+    assert.match(text, /小禾/);
+
+    const input = d.querySelector('input[aria-label="选择项目备份"]');
+    const file = new w.File([text], 'backup.json', { type: 'application/json' });
+    Object.defineProperty(input, 'files', { configurable: true, value: [file] });
+    input.dispatchEvent(new w.Event('change', { bubbles: true }));
+    await until(() => p.button('恢复此备份'), { message: '没有显示备份预览' });
+    await p.click('恢复此备份');
+    await until(() => /项目备份已恢复|恢复失败/.test(p.text()), { message: '恢复没有结果' });
+    assert.doesNotMatch(p.text(), /恢复失败/);
+    assert.match(p.text(), /项目备份已恢复/);
+    assert.ok(p.button('撤销本次恢复'));
+  } finally {
+    w.URL.createObjectURL = createObjectURL;
+    w.URL.revokeObjectURL = revokeObjectURL;
+  }
 });

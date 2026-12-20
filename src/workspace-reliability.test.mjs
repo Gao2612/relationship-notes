@@ -3,9 +3,9 @@ import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { createMediaUrls } from './workspace-media.js';
 import { createDebounced } from './evidence-list.js';
-import { compactSource } from './test-support/compact-source.mjs';
+import { compactSource, workspaceSource } from './test-support/compact-source.mjs';
 
-const source = compactSource(readFileSync(new URL('./workspace.js', import.meta.url), 'utf8'));
+const source = compactSource(workspaceSource());
 
 test('宿主适配器调用传入对象而非已编码字符串', () => {
   assert.doesNotMatch(source, /(?:hostPost|httpPost)\([^,]+,JSON\.stringify/);
@@ -42,8 +42,7 @@ test('行为页面初始化声明全部状态并缓存未变化的统计输入',
     }
   };
   const render = new Function(
-    'React',
-    'E',
+    'deps',
     'createDebounced',
     'EVIDENCE_SEARCH_DELAY',
     'formatChatDayKey',
@@ -51,12 +50,14 @@ test('行为页面初始化声明全部状态并缓存未变化的统计输入',
     '"use strict";' + prefix + 'return null;}return Behavior({contact,tab:"daily",s:{}});'
   );
   const contact = { messages: [], self: '我', target: '对方' };
-  render(React, E, createDebounced, 200, () => '2026-11-06', contact);
+  // 记录与评分页已拆到 pages/behavior.js，共享依赖经 deps() 注入。
+  const deps = () => ({ React, E });
+  render(deps, createDebounced, 200, () => '2026-11-06', contact);
   cursor = 0;
-  render(React, E, createDebounced, 200, () => '2026-11-06', contact);
+  render(deps, createDebounced, 200, () => '2026-11-06', contact);
   assert.equal(calculations, 2);
   cursor = 0;
-  render(React, E, createDebounced, 200, () => '2026-11-06', { ...contact, messages: [] });
+  render(deps, createDebounced, 200, () => '2026-11-06', { ...contact, messages: [] });
   assert.equal(calculations, 4);
 });
 

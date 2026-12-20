@@ -32,6 +32,20 @@
 
 拆分时 `workspace.js` 648 行 / 175,865 字节 → 624 行 / 166,048 字节，每个模块抽取后均单独跑过 `verify-v3.mjs`（当时 38 个测试文件全绿）；之后随关系分析 v3 增长到 722 行 / 约 182KB；2026-11-19 用 Prettier 格式化后为 5,536 行（逻辑不变）。仍有副作用但未拆的候选（宿主档案同步桥、PDF 文本解析）留在 `workspace.js`，因为它们的闭包同时持有渲染期状态，硬拆会改变行为。
 
+2026-12-20 第二轮拆分（5,628 行 → 2,904 行）：
+
+| 文件 | 内容 |
+| --- | --- |
+| `src/workspace-styles.js` | 工作区样式 `css` / `hostCss` |
+| `src/workspace-format.js` | 会话日期/时间格式化、来源判定、时间线文案清理、评分桶状态（纯函数） |
+| `src/pages/behavior.js` | 「记录与评分」页（`createBehaviorPage`） |
+| `src/pages/replies.js` | 「沟通」页（`createRepliesPage`） |
+| `src/pages/settings.js` | 「设置」页与表达档案编辑器（`createSettingsPage`） |
+
+页面工厂接收 `deps`：一个在 `apply` 中定义、**渲染时调用**的箭头函数，返回页面要用的共享工具与状态（`h`、`store`、`set`、`box`、`analyzeTimeline` 等）。渲染时取值避免了模块初始化顺序问题；会被改写的计数器（时间线请求、模型请求、导入批次）不直接交给页面，改由 `cancelTimelineRun()`、`invalidateRequests()` 更新，`autoAnalysisScheduler` 通过 `deps().autoAnalysisScheduler` 在点击时读取最新值。页面函数体原样搬迁，只在开头加一行取依赖。`workspace.js` 继续导出 `css`、`hostCss`、`formatChatDayKey` 等，原有导入不变。
+
+源码文本断言改用 `src/test-support/compact-source.mjs` 的 `workspaceSource()`（按固定顺序拼接上述文件），截取函数执行的测试直接读对应的页面文件并注入 `deps`。拆分时用作用域分析核对了每个文件没有未定义的标识符，因此发现并修复了「设置 → 恢复此备份」引用未定义的 `assertStorageSpace`（恢复备份必定失败，原测试注入了同名替身而没有发现），新增真实 DOM 测试覆盖导出与恢复。
+
 ## 分析 Web Worker（2026-11-27）
 
 大体量聊天的整段分析（每日历程、会话分析、各时段评分、关系分析、互动评分、关系阶段）在 Web Worker 中预先计算，主线程只读缓存：

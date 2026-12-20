@@ -268,6 +268,7 @@ export function createWorkspacePersistence({ E, store }) {
     flush,
     clear,
     persist: persistSnapshot,
+    assertStorageSpace,
     schedule: schedulePersistence,
     start
   };
