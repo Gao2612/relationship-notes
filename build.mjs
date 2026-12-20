@@ -1,6 +1,7 @@
 import { copyFileSync, writeFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import { build } from 'esbuild';
+import { pdfRuntimeModule } from './tools/pdf-runtime.mjs';
 import { textPairs } from './src/workspace.js';
 const root = fileURLToPath(new URL('.', import.meta.url));
 const dictionaries = Object.fromEntries(
@@ -37,6 +38,22 @@ const worker = (
     platform: 'browser',
     target: 'chrome120',
     minify: true,
+    write: false
+  })
+).outputFiles[0].text;
+// PDF.js 主库（官方压缩版）也以字符串内嵌，第一次导入 PDF 时才执行，插件启动时不必解析这约 0.5 MB 代码。
+// 打包为 IIFE（全局名 __RN_PDFJS__）；运行时可包成 ES 模块经 Blob URL 加载，或在禁止 blob 脚本时用 Function 执行。
+const pdfLibrary = (
+  await build({
+    absWorkingDir: root,
+    entryPoints: ['node_modules/pdfjs-dist/legacy/build/pdf.min.mjs'],
+    bundle: true,
+    format: 'iife',
+    globalName: '__RN_PDFJS__',
+    platform: 'browser',
+    target: 'chrome120',
+    minify: true,
+    logLevel: 'error',
     write: false
   })
 ).outputFiles[0].text;
@@ -80,7 +97,7 @@ const result = await build({
       setup(api) {
         api.onResolve({ filter: /^rn:pdf-runtime$/ }, () => ({ path: 'pdf-runtime', namespace: 'rn' }));
         api.onLoad({ filter: /.*/, namespace: 'rn' }, () => ({
-          contents: `export const loadPDFJS=()=>import('pdfjs-dist/legacy/build/pdf.mjs');export const PDF_WORKER_SOURCE=${JSON.stringify(worker)};export const ANALYSIS_WORKER_SOURCE=${JSON.stringify(analysisWorker)};`,
+          contents: pdfRuntimeModule({ pdfLibrary, worker, analysisWorker }),
           resolveDir: root,
           loader: 'js'
         }));
