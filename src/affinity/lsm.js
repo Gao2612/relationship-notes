@@ -71,7 +71,7 @@ export function functionWordRates(text) {
   const source = String(text || ''),
     counts = Object.fromEntries(Object.keys(LSM_CATEGORIES).map(key => [key, 0]));
   let chars = 0;
-  for (let i = 0; i < source.length; ) {
+  for (let i = 0; i < source.length;) {
     if (!cjk.test(source[i])) {
       i++;
       continue;
