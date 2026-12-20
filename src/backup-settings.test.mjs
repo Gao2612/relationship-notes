@@ -7,12 +7,13 @@ import * as selfProfile from './self-profile.js';
 import * as messageIdentity from './message-identity.js';
 import * as persistence from './persistence-schema.js';
 import { PERSISTED_KEYS as persistedKeys } from './workspace-persistence.js';
-import { compactSource } from './test-support/compact-source.mjs';
+import { compactSource, workspaceSource } from './test-support/compact-source.mjs';
 
-const source = compactSource(fs.readFileSync(new URL('./workspace.js', import.meta.url), 'utf8'));
-const settingsSource =
-  'const ShareScopeView=()=>null,SelfPlanView=()=>null,selected=s=>s.contacts.find(c=>c.id===s.selectedId);' +
-  source.slice(source.indexOf('function SelfProfileEditor({s})'), source.indexOf('function TabStrip'));
+// 设置页已拆到 pages/settings.js：截取 SelfProfileEditor 与 Settings 两个函数，依赖经 deps() 注入。
+const settingsModule = compactSource(fs.readFileSync(new URL('./pages/settings.js', import.meta.url), 'utf8'));
+const settingsSource = settingsModule
+  .slice(settingsModule.indexOf('function SelfProfileEditor({s})'), settingsModule.lastIndexOf('}'))
+  .replace('return function Settings(', 'function Settings(');
 const E = { ...engine, ...navigation, ...selfProfile, ...persistence, ...messageIdentity };
 function harness(initial = {}) {
   let state = { ...E.createWorkspaceStore().getSnapshot(), models: [], ...initial },
@@ -36,46 +37,42 @@ function harness(initial = {}) {
   const set = patch => {
     state = { ...state, ...patch };
   };
+  const deps = {
+    React,
+    h,
+    box: (title, ...children) => h('section', {}, title, ...children),
+    select: (label, value, options, onChange) => h('select', { label, value, onChange }),
+    button: (label, onClick, props) => h('button', { ...props, onClick }, label),
+    muted: text => h('p', {}, text),
+    store: { getSnapshot: () => state },
+    set,
+    E,
+    persistence: { assertStorageSpace: async () => {} },
+    cancel: () => {},
+    invalidateRequests: () => {},
+    models: () => {},
+    ShareScopeView: () => null,
+    SelfPlanView: () => null,
+    selected: s => s.contacts.find(c => c.id === s.selectedId)
+  };
   const Settings = new Function(
-    'React',
-    'h',
-    'box',
-    'select',
-    'button',
-    'muted',
-    'store',
-    'set',
+    'deps',
     'persistedKeys',
     'persistableState',
     'downloadObjectUrl',
-    'E',
-    'assertStorageSpace',
-    'cancel',
     'formatChatDayKey',
-    'models',
     'URL',
     'document',
     'setTimeout',
     settingsSource + ';return Settings;'
   )(
-    React,
-    h,
-    (title, ...children) => h('section', {}, title, ...children),
-    (label, value, options, onChange) => h('select', { label, value, onChange }),
-    (label, onClick, props) => h('button', { ...props, onClick }, label),
-    text => h('p', {}, text),
-    { getSnapshot: () => state },
-    set,
+    () => deps,
     persistedKeys,
     s => Object.fromEntries(persistedKeys.map(k => [k, s[k]])),
     blob => {
       download = blob;
     },
-    E,
-    async () => {},
-    () => {},
     value => String(value).slice(0, 10),
-    () => {},
     {
       createObjectURL(blob) {
         download = blob;

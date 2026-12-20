@@ -205,3 +205,37 @@ test('settings menu opens, closes on Escape and returns focus to its summary', o
   assert.equal(menu.open, false, 'Esc 关闭菜单');
   assert.equal(d.activeElement, summary, '焦点回到菜单按钮');
 });
+
+test('a complete project backup can be exported and restored from Settings', options, async () => {
+  const p = openWorkspace({ fresh: true });
+  await p.mount();
+  await p.importSample();
+  const { d, w } = p;
+  // 捕获“导出完整项目”生成的文件（client.js 在 jsdom 窗口中运行，用的是窗口的 URL）。
+  const createObjectURL = w.URL.createObjectURL,
+    revokeObjectURL = w.URL.revokeObjectURL;
+  let exported = null;
+  w.URL.createObjectURL = blob => ((exported = blob), 'blob:backup');
+  w.URL.revokeObjectURL = () => {};
+  try {
+    await p.click('设置');
+    await p.click('导出完整项目');
+    await until(() => exported, { message: '没有生成备份文件' });
+    const text = await exported.text();
+    assert.match(text, /小禾/);
+
+    const input = d.querySelector('input[aria-label="选择项目备份"]');
+    const file = new w.File([text], 'backup.json', { type: 'application/json' });
+    Object.defineProperty(input, 'files', { configurable: true, value: [file] });
+    input.dispatchEvent(new w.Event('change', { bubbles: true }));
+    await until(() => p.button('恢复此备份'), { message: '没有显示备份预览' });
+    await p.click('恢复此备份');
+    await until(() => /项目备份已恢复|恢复失败/.test(p.text()), { message: '恢复没有结果' });
+    assert.doesNotMatch(p.text(), /恢复失败/);
+    assert.match(p.text(), /项目备份已恢复/);
+    assert.ok(p.button('撤销本次恢复'));
+  } finally {
+    w.URL.createObjectURL = createObjectURL;
+    w.URL.revokeObjectURL = revokeObjectURL;
+  }
+});

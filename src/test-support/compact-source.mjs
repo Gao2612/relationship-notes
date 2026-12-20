@@ -1,3 +1,4 @@
+import { readFileSync } from 'node:fs';
 // 测试辅助：把 JS 源码规范成“去掉字符串 / 模板 / 正则之外的空白和注释”的紧凑形式，
 // 让源码文本断言不受排版影响（例如 Prettier 格式化前后结果相同）。
 // 只用于测试中的不变量检查；用户可见行为应优先用 DOM 测试（workspace-dom.test.mjs）。
@@ -79,4 +80,18 @@ export function compactSource(source) {
     }
   }
   return out;
+}
+
+// workspace.js 拆出的文件（样式、格式化、页面）。源码文本断言按“整个工作区界面”匹配，不关心代码在哪个文件。
+const WORKSPACE_FILES = [
+  'workspace.js',
+  'workspace-format.js',
+  'workspace-styles.js',
+  'pages/behavior.js',
+  'pages/replies.js',
+  'pages/settings.js'
+];
+/** 工作区界面全部源码（原文，按固定顺序拼接）。 */
+export function workspaceSource() {
+  return WORKSPACE_FILES.map(file => readFileSync(new URL('../' + file, import.meta.url), 'utf8')).join('\n');
 }

@@ -21,11 +21,23 @@ test('hand-compacted and Prettier-style layouts normalize to the same text', () 
   assert.equal(compactSource(pretty), compactSource(compact));
 });
 
-test('compacted workspace source is still valid JavaScript', () => {
-  const source = readFileSync(new URL('../workspace.js', import.meta.url), 'utf8');
-  const compact = compactSource(source);
-  assert.ok(compact.length < source.length);
-  // 去掉 import/export 后按函数体解析，确认规范化没有破坏语法（测试会截取片段 eval）。
-  const body = compact.replace(/^import[^;]*;/gm, '').replace(/export (const|function|default)/g, '$1');
-  assert.doesNotThrow(() => new Function(body.replace(/import\{[^}]*\}from'[^']*';/g, '')));
+test('compacted workspace sources are still valid JavaScript', () => {
+  for (const file of [
+    'workspace.js',
+    'workspace-format.js',
+    'workspace-styles.js',
+    'pages/behavior.js',
+    'pages/replies.js',
+    'pages/settings.js'
+  ]) {
+    const source = readFileSync(new URL('../' + file, import.meta.url), 'utf8');
+    const compact = compactSource(source);
+    assert.ok(compact.length < source.length, file);
+    // 去掉 import/export 后按函数体解析，确认规范化没有破坏语法（测试会截取片段 eval）。
+    const body = compact
+      .replace(/import\{[^}]*\}from'[^']*';/g, '')
+      .replace(/export\{[^}]*\}from'[^']*';/g, '')
+      .replace(/export (const|function|default)/g, '$1');
+    assert.doesNotThrow(() => new Function(body), file);
+  }
 });

@@ -5,9 +5,10 @@ import fs from 'node:fs';
 import * as analysis from '../src/client-engine.js';
 import { suggestNextSteps } from '../src/suggestions.js';
 import { compactSource } from '../src/test-support/compact-source.mjs';
-const text = compactSource(fs.readFileSync(new URL('../src/workspace.js', import.meta.url), 'utf8')),
+// 沟通页已拆到 src/pages/replies.js：截取其中的 Replies 函数，共享依赖经 deps() 取自 scope。
+const text = compactSource(fs.readFileSync(new URL('../src/pages/replies.js', import.meta.url), 'utf8')),
   body = text
-    .slice(text.indexOf('function Replies('), text.indexOf('function Settings('))
+    .slice(text.indexOf('function Replies('), text.lastIndexOf('}'))
     .replace(
       'function payload(s,contact){return E.buildReplyPayload(s,{...contact,messages:s.replyContextMessages||contact.messages,facts:[...(contact.facts||[])]});}',
       ''
@@ -69,6 +70,7 @@ function renderSource(source) {
     models() {},
     store: { getSnapshot: () => ({ contacts: [contact] }) }
   };
+  scope.deps = () => scope;
   const Replies = new Function('scope', 'with(scope){' + body + ';return Replies;}')(scope),
     tree = Replies({ s: { models: [], draftEvidence: [], contacts: [contact], exchangeReply: '' }, contact });
   effects.forEach(fn => fn());

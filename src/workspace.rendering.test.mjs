@@ -2,9 +2,9 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { formatChatDayKey, formatChatTimestamp } from './workspace.js';
-import { compactSource } from './test-support/compact-source.mjs';
+import { compactSource, workspaceSource } from './test-support/compact-source.mjs';
 
-const source = compactSource(readFileSync(new URL('./workspace.js', import.meta.url), 'utf8'));
+const source = compactSource(workspaceSource());
 const interpretationSource = readFileSync(new URL('./interpretation-view.js', import.meta.url), 'utf8');
 const builtClient = readFileSync(new URL('../client.js', import.meta.url), 'utf8');
 
@@ -60,7 +60,10 @@ test('renders analysis and raw-history timestamps through the China-time formatt
     source,
     /const source=m=>h\('div',\{className:'rn-muted(?: rn-source)?'\},\[m\?\.sender,m\?\.timestamp!==undefined\?formatChatTimestamp\(m\.timestamp\)/
   );
-  assert.match(source, /function Replies\(\{s,contact\}\)\{const formatTimestamp=formatChatTimestamp;/);
+  assert.match(
+    source,
+    /function Replies\(\{s,contact\}\)\{const\{[^}]*\}=deps\(\);const formatTimestamp=formatChatTimestamp;/
+  );
   assert.match(builtClient, /function formatChatTimestamp\(value\)/);
   assert.match(builtClient, /function formatChatDayKey\(value\)/);
 });

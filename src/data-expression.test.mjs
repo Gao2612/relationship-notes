@@ -4,7 +4,7 @@ import { readFileSync } from 'node:fs';
 import { scoreBucketState } from './workspace.js';
 import { RECOGNITION_RULES } from './views/scoring-rules.js';
 import * as E from './client-engine.js';
-import { compactSource } from './test-support/compact-source.mjs';
+import { compactSource, workspaceSource } from './test-support/compact-source.mjs';
 // 无 DOM 的最小 React：createElement 生成树，renderToStaticMarkup 输出带 class 的文本，足以核对文案与结构。
 const React = {
   createElement: (type, props, ...children) => ({ type, props: props || {}, children: children.flat(Infinity) })
@@ -25,7 +25,7 @@ const renderToStaticMarkup = node =>
           node.type +
           '>';
 
-const source = compactSource(readFileSync(new URL('./workspace.js', import.meta.url), 'utf8'));
+const source = compactSource(workspaceSource());
 
 test('无记录缺口与「有记录但低分」在趋势判定上分开，低分日仍是实心点', () => {
   assert.equal(scoreBucketState({ recorded: false, averageAffinity: null }), 'gap');
