@@ -4,10 +4,10 @@ import {
   createAffinityHandler,
   validateAffinityInput,
   validateAffinityResult,
-  parseModelJson,
   systemPrompt,
   AFFINITY_DIMENSIONS
-} from '../affinity-service.js';
+} from '../services/affinity.js';
+import { parseModelJson } from '../services/shared/llm.js';
 import { apply as applyHost } from '../index.js';
 
 const body = {
@@ -167,7 +167,7 @@ test('maps model failures to the documented HTTP statuses', async () => {
 });
 
 test('tolerates fenced JSON and builds a prompt with the real names', () => {
-  assert.deepEqual(parseModelJson('```json\n{"a":1}\n```'), { a: 1 });
+  assert.deepEqual(parseModelJson('```json\n{"a":1}\n```', '无效'), { a: 1 });
   assert.match(systemPrompt(body), /除 reciprocity（双方是否对等）外，其余维度都评定“小禾”对“我”/);
 });
 

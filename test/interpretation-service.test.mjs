@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { createInterpretationHandler, createHistoryAnalysisHandler, apply } from '../interpretation-service.js';
+import { createInterpretationHandler, createHistoryAnalysisHandler, apply } from '../services/interpretation.js';
 const input = () => ({
   provider: 'p',
   model: 'm',

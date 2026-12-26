@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { createProfileState, createProfileHandler, createProfileTools, apply } from '../profile-service.js';
+import { createProfileState, createProfileHandler, createProfileTools, apply } from '../services/profile-bridge.js';
 import { createProfileBridgeSnapshot } from '../src/profile-bridge.js';
 import { profileMessageId } from '../src/profile-lifecycle.js';
 

@@ -23,7 +23,7 @@ assert.match(client, /消息均衡度|互动评分/);
 assert.match(client, /useSyncExternalStore/);
 assert.match(client, /AbortController/);
 assert.match(pkg.version, /^\d+\.\d+\.\d+(?:-[\w.-]+)?$/);
-for (const p of ['index.js', 'reply-service.js', 'src/analysis.js', 'client.js', 'cordis.patch.yml', 'icon.svg'])
+for (const p of ['index.js', 'services/reply.js', 'src/analysis.js', 'client.js', 'cordis.patch.yml', 'icon.svg'])
   assert(existsSync(new URL(p, import.meta.url)), p);
 const zh = JSON.parse(read('./locale/zh.json')),
   en = JSON.parse(read('./locale/en.json'));

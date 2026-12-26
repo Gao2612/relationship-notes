@@ -1,6 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { createModelsHandler, createReplyHandler } from '../reply-service.js';
+import { createModelsHandler } from '../services/models.js';
+import { createReplyHandler } from '../services/reply.js';
 const providers = [
   { id: 'z', name: 'Z' },
   { id: 'deepseek-account', name: 'DeepSeek' },

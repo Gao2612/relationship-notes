@@ -1,5 +1,6 @@
-import { profileExpiryTime } from './src/profile-lifecycle.js';
 import { randomUUID } from 'node:crypto';
+import { profileExpiryTime } from '../src/profile-lifecycle.js';
+import { HttpError, isPlainObject, jsonHandler, readJson, registerRoute } from './shared/http.js';
 
 // An explicit, short-lived copy of ONE browser-selected contact. IndexedDB
 // remains the source of truth; the host never writes a confirmed profile.
@@ -17,24 +18,17 @@ const FIELDS = [
   'followup',
   'inference'
 ];
-class BridgeError extends Error {
-  constructor(message, status = 400) {
-    super(message);
-    this.status = status;
-  }
-}
-const object = value => value && typeof value === 'object' && !Array.isArray(value);
 function shape(value, allowed, required = allowed) {
-  if (!object(value) || Object.keys(value).some(k => !allowed.includes(k)) || required.some(k => !(k in value)))
-    throw new BridgeError('档案桥接参数无效。');
+  if (!isPlainObject(value) || Object.keys(value).some(k => !allowed.includes(k)) || required.some(k => !(k in value)))
+    throw new HttpError('档案桥接参数无效。');
 }
 function str(value, max, required = true) {
   if (typeof value !== 'string' || value.length > max || (required && !value.trim()))
-    throw new BridgeError('档案桥接文本无效。');
+    throw new HttpError('档案桥接文本无效。');
   return value;
 }
 function count(value, max) {
-  if (!Number.isInteger(value) || value < 1 || value > max) throw new BridgeError('数量参数无效。');
+  if (!Number.isInteger(value) || value < 1 || value > max) throw new HttpError('数量参数无效。');
   return value;
 }
 export function createProfileState(now = () => Date.now()) {
@@ -45,10 +39,10 @@ function current(state, contactId) {
   if (!state.snapshot || state.now() - state.updatedAt > TTL) {
     state.snapshot = null;
     state.pending = [];
-    throw new BridgeError('请打开关系手记，并为当前联系人开启“允许 DSH 读取”。', 409);
+    throw new HttpError('请打开关系手记，并为当前联系人开启“允许 DSH 读取”。', 409);
   }
   if (contactId !== undefined && contactId !== state.snapshot.contact.id)
-    throw new BridgeError('只能读取关系手记中明确授权的当前联系人。', 403);
+    throw new HttpError('只能读取关系手记中明确授权的当前联系人。', 403);
   return {
     ...state.snapshot,
     facts: state.snapshot.facts.filter(f => f.expiresAt == null || profileExpiryTime(f.expiresAt) >= state.now())
@@ -62,21 +56,21 @@ function validateSnapshot(value) {
     self: str(value.contact.self, 100),
     target: str(value.contact.target, 100)
   };
-  if (contact.self === contact.target) throw new BridgeError('双方身份不能相同。');
+  if (contact.self === contact.target) throw new HttpError('双方身份不能相同。');
   if (
     !Array.isArray(value.messages) ||
     value.messages.length > 500 ||
     !Array.isArray(value.facts) ||
     value.facts.length > 100
   )
-    throw new BridgeError('共享资料超过上限。');
+    throw new HttpError('共享资料超过上限。');
   const ids = new Set();
   const messages = value.messages.map(m => {
     shape(m, ['id', 'sender', 'text', 'timestamp']);
     const id = str(m.id, 200);
-    if (ids.has(id)) throw new BridgeError('消息标识重复。');
+    if (ids.has(id)) throw new HttpError('消息标识重复。');
     ids.add(id);
-    if (m.sender !== contact.self && m.sender !== contact.target) throw new BridgeError('共享消息包含其他发言人。');
+    if (m.sender !== contact.self && m.sender !== contact.target) throw new HttpError('共享消息包含其他发言人。');
     return { id, sender: str(m.sender, 100), text: str(m.text, 2000), timestamp: str(m.timestamp, 100, false) };
   });
   const facts = value.facts.map(f => {
@@ -86,7 +80,7 @@ function validateSnapshot(value) {
       ['id', 'field', 'value', 'quote', 'sourceMessageIds', 'confirmed']
     );
     if (f.expiresAt != null && !Number.isFinite(profileExpiryTime(f.expiresAt)))
-      throw new BridgeError('档案到期日期无效。');
+      throw new HttpError('档案到期日期无效。');
     if (
       f.confirmed !== true ||
       !FIELDS.includes(f.field) ||
@@ -94,7 +88,7 @@ function validateSnapshot(value) {
       f.sourceMessageIds.length > 20 ||
       (f.confidence != null && (!Number.isFinite(f.confidence) || f.confidence < 0 || f.confidence > 1))
     )
-      throw new BridgeError('只允许共享已确认的档案。');
+      throw new HttpError('只允许共享已确认的档案。');
     return {
       id: str(f.id, 200),
       field: f.field,
@@ -119,7 +113,7 @@ function validateSnapshot(value) {
 function sync(state, body) {
   shape(body, ['clientId', 'enabled', 'snapshot'], ['clientId', 'enabled']);
   const clientId = str(body.clientId, 100);
-  if (typeof body.enabled !== 'boolean') throw new BridgeError('共享开关无效。');
+  if (typeof body.enabled !== 'boolean') throw new HttpError('共享开关无效。');
   if (!body.enabled) {
     if (state.clientId === clientId) {
       state.snapshot = null;
@@ -127,11 +121,11 @@ function sync(state, body) {
       state.pending = [];
       state.updatedAt = 0;
     }
-    return { ok: true, enabled: false };
+    return { enabled: false };
   }
   const snapshot = validateSnapshot(body.snapshot);
   if (state.clientId && state.clientId !== clientId && state.snapshot && state.now() - state.updatedAt <= TTL)
-    throw new BridgeError('另一个关系手记窗口正在共享，请先在该窗口关闭共享。', 409);
+    throw new HttpError('另一个关系手记窗口正在共享，请先在该窗口关闭共享。', 409);
   if (state.snapshot?.contact.id !== snapshot.contact.id || state.clientId !== clientId) state.pending = [];
   else {
     const messages = new Map(snapshot.messages.map(message => [message.id, message]));
@@ -148,42 +142,47 @@ function sync(state, body) {
   state.snapshot = snapshot;
   state.clientId = clientId;
   state.updatedAt = state.now();
-  return { ok: true, enabled: true, expiresIn: TTL };
+  return { enabled: true, expiresIn: TTL };
 }
+/** 请求来自当前共享窗口且联系人一致时返回快照。 */
+function authorize(state, body) {
+  const snapshot = current(state, body.contactId);
+  if (body.clientId !== state.clientId) throw new HttpError('共享窗口不匹配。', 403);
+  return snapshot;
+}
+const ACTIONS = {
+  sync,
+  pending(state, body) {
+    shape(body, ['clientId', 'contactId']);
+    const snapshot = authorize(state, body);
+    return { contactId: snapshot.contact.id, values: state.pending.map(proposal => ({ ...proposal })) };
+  },
+  ack(state, body) {
+    shape(body, ['clientId', 'contactId', 'ids']);
+    authorize(state, body);
+    if (
+      !Array.isArray(body.ids) ||
+      body.ids.length > 20 ||
+      body.ids.some(id => typeof id !== 'string' || id.length > 100)
+    )
+      throw new HttpError('确认列表无效。');
+    const ids = new Set(body.ids);
+    state.pending = state.pending.filter(proposal => !ids.has(proposal.uid));
+    return {};
+  }
+};
 export function createProfileHandler(state, action) {
-  return async request => {
-    try {
-      if (request.method !== 'POST') throw new BridgeError('仅支持 POST。', 405);
-      const raw = await request.text();
-      if (raw.length > 2_000_000) throw new BridgeError('档案桥接请求过大。', 413);
-      let body;
-      try {
-        body = JSON.parse(raw);
-      } catch {
-        throw new BridgeError('需要 JSON 请求。');
-      }
-      if (action === 'sync') return Response.json(sync(state, body));
-      shape(body, ['clientId', 'contactId', ...(action === 'ack' ? ['ids'] : [])]);
-      const snapshot = current(state, body.contactId);
-      if (body.clientId !== state.clientId) throw new BridgeError('共享窗口不匹配。', 403);
-      if (action === 'pending')
-        return Response.json({ ok: true, contactId: snapshot.contact.id, values: state.pending.map(p => ({ ...p })) });
-      if (
-        !Array.isArray(body.ids) ||
-        body.ids.length > 20 ||
-        body.ids.some(id => typeof id !== 'string' || id.length > 100)
-      )
-        throw new BridgeError('确认列表无效。');
-      const ids = new Set(body.ids);
-      state.pending = state.pending.filter(p => !ids.has(p.uid));
-      return Response.json({ ok: true });
-    } catch (error) {
-      return Response.json(
-        { ok: false, error: error instanceof BridgeError ? error.message : '档案桥接暂不可用。' },
-        { status: error instanceof BridgeError ? error.status : 500 }
-      );
-    }
-  };
+  return jsonHandler({ fallback: '档案桥接暂不可用。', fallbackStatus: 500 }, async request =>
+    ACTIONS[action](
+      state,
+      await readJson(request, {
+        limit: 2_000_000,
+        tooLong: '档案桥接请求过大。',
+        tooLongStatus: 413,
+        invalid: '需要 JSON 请求。'
+      })
+    )
+  );
 }
 const output = {
   schema: { type: 'object', additionalProperties: true },
@@ -270,14 +269,14 @@ export function createProfileTools(state) {
           input.confidence < 0 ||
           input.confidence > 1
         )
-          throw new BridgeError('候选字段或置信度无效。');
+          throw new HttpError('候选字段或置信度无效。');
         const value = str(input.value, 1000),
           quote = str(input.quote, 1000);
         if (!message || message.sender !== s.contact.target || !message.text.includes(quote))
-          throw new BridgeError('来源必须是当前联系人消息中的连续原文。');
+          throw new HttpError('来源必须是当前联系人消息中的连续原文。');
         let proposed = state.pending.find(p => p.field === input.field && p.value === value && p.quote === quote);
         if (!proposed) {
-          if (state.pending.length >= 20) throw new BridgeError('待确认候选已满，请先在关系手记中处理。', 409);
+          if (state.pending.length >= 20) throw new HttpError('待确认候选已满，请先在关系手记中处理。', 409);
           proposed = {
             uid: 'proposed-' + randomUUID(),
             field: input.field,
@@ -304,13 +303,8 @@ export function createProfileTools(state) {
 export function apply(ctx) {
   return ctx.inject(['connection', 'tools'], scoped => {
     const state = createProfileState();
-    for (const action of ['sync', 'pending', 'ack'])
-      scoped.connection.fetch.register({
-        path: '/api/relationship-notes/profile/' + action,
-        methods: ['POST'],
-        requestBody: 'buffered',
-        fetch: createProfileHandler(state, action)
-      });
+    for (const action of Object.keys(ACTIONS))
+      registerRoute(scoped, 'profile/' + action, createProfileHandler(state, action));
     for (const tool of createProfileTools(state)) scoped.tools.register(tool);
   });
 }
