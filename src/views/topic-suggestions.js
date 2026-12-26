@@ -1,4 +1,4 @@
-export function createTopicSuggestionsView(React, E) {
+export function createTopicSuggestionsView(React) {
   const h = React.createElement;
   const compact = { padding: '2px 6px', fontSize: 12, flex: '0 0 auto' };
   return function TopicSuggestionsView({ result, onFeedback, onEvidence }) {

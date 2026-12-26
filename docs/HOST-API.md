@@ -1,6 +1,6 @@
 # 宿主 API 契约
 
-核对日期：2026-11-01。依据当前 `reply-service.js`、`interpretation-service.js`、`import-service.js` 和 `profile-service.js`。所有路由以 `/api/relationship-notes` 为前缀，接受 POST JSON，成功结果含 `ok:true`，失败含 `ok:false,error:string`。未知字段按各处理器校验拒绝。
+核对日期：2026-12-26。实现位于 `services/`：每个接口一个文件（`models`、`reply`、`timeline`、`profile-analysis`、`media`、`interpretation`、`affinity`、`import-queue`、`profile-bridge`），共用 `services/shared/` 中的请求读取、状态码、超时取消与模型文本收集。所有路由以 `/api/relationship-notes` 为前缀，接受 POST JSON，成功结果含 `ok:true`，失败含 `ok:false,error:string`。未知字段按各处理器校验拒绝。
 
 ## 模型路由
 
@@ -40,7 +40,7 @@
 | `/profile/pending` | `{clientId,contactId}` | `{ok:true,contactId,values:[待确认候选]}`。 |
 | `/profile/ack` | `{clientId,contactId,ids:string[]}` | `{ok:true}`；清除已处理候选。 |
 
-profile桥接请求最多2000000字符；snapshot为 `{contact:{id,self,target},facts,messages}`，最多100条已确认事实、500条消息，单条消息正文最多2000字符。共享按窗口和当前联系人隔离，有过期时间，候选只留在内存。读取工具 `relationship_notes_profile_get` 与 `relationship_notes_search_history` 使用此快照；`relationship_notes_propose_fact` 只提出带原文的候选，不能直接更新正式档案。详细字段和限额以 `profile-service.js` 的 schema 为准。
+profile桥接请求最多2000000字符；snapshot为 `{contact:{id,self,target},facts,messages}`，最多100条已确认事实、500条消息，单条消息正文最多2000字符。共享按窗口和当前联系人隔离，有过期时间，候选只留在内存。读取工具 `relationship_notes_profile_get` 与 `relationship_notes_search_history` 使用此快照；`relationship_notes_propose_fact` 只提出带原文的候选，不能直接更新正式档案。详细字段和限额以 `services/profile-bridge.js` 的 schema 为准。
 
 ## 错误状态
 
@@ -57,7 +57,7 @@ profile桥接请求最多2000000字符；snapshot为 `{contact:{id,self,target},
 | 500 | 导入/profile桥接处理器的未预期内部错误。 |
 | 502 | 模型调用失败、未完成、输出过长或返回结构不合要求；模型路由未预期异常也映射为502。 |
 | 503 | 没有可用DSH默认模型。 |
-| 504 | bounded模型请求超时。媒体路由独立使用AbortSignal，超时异常按其现有通用错误响应处理，不保证504。 |
+| 504 | 模型请求超时（含媒体路由）。 |
 
 ## 文本过滤边界
 

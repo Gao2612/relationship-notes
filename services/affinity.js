@@ -3,7 +3,7 @@
 //  - 每个维度给 1–5 整数或 null（证据不足），并附 1–3 条逐字原文引用（本端逐字校验，伪造即拒绝）；
 //  - 把“原文里发生了什么”（observations/note）与“可能意味着什么”（inference，附替代解释）分开；
 //  - 不给好感概率、不断言真实想法、不诊断依恋类型或人格。
-// 结果只作为客户端融合模型中的一个有限权重输入（见 src/affinity/model.js）。
+// 结果只作为客户端融合模型中的一个有限权重输入（见 src/analysis/affinity/model.js）。
 import { HttpError, bounded, isPlainObject, jsonHandler, readJson } from './shared/http.js';
 import { applyModelRoutes, parseModelJson, streamText, textMessage } from './shared/llm.js';
 

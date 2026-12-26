@@ -2,7 +2,7 @@ import { copyFileSync, writeFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import { build } from 'esbuild';
 import { pdfRuntimeModule } from './tools/pdf-runtime.mjs';
-import { textPairs } from './src/workspace.js';
+import { textPairs } from './src/locale-text.js';
 const root = fileURLToPath(new URL('.', import.meta.url));
 const dictionaries = Object.fromEntries(
   ['zh', 'en'].map((language, index) => {
@@ -17,7 +17,7 @@ const dictionaries = Object.fromEntries(
       JSON.stringify(
         {
           _generated:
-            'Generated from src/workspace.js textPairs; experimental: only nav and privacy are localized. Edit the source.',
+            'Generated from src/locale-text.js; experimental: only nav and privacy are localized. Edit the source.',
           meta: { title: dict.nav, description: dict.privacy },
           ...dict
         },
@@ -61,7 +61,7 @@ const pdfLibrary = (
 const analysisWorker = (
   await build({
     absWorkingDir: root,
-    entryPoints: ['src/analysis-worker.js'],
+    entryPoints: ['src/analysis/worker.js'],
     bundle: true,
     format: 'iife',
     platform: 'browser',
@@ -74,7 +74,7 @@ const analysisWorker = (
 const result = await build({
   absWorkingDir: root,
   stdin: {
-    contents: `import * as React from 'react';import * as E from './src/client-engine.js';import {createPlugin} from './src/workspace.js';export default createPlugin(React,E,${JSON.stringify(dictionaries)});`,
+    contents: `import * as React from 'react';import * as E from './src/engine.js';import {createPlugin} from './src/plugin.js';export default createPlugin(React,E,${JSON.stringify(dictionaries)});`,
     resolveDir: root,
     sourcefile: 'client-entry.js'
   },

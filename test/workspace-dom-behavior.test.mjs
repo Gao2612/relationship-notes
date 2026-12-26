@@ -1,8 +1,7 @@
-// 用户可见行为的真实 DOM 测试，取代 workspace.rendering / workspace-theme / session-layout /
-// data-expression 中原先按源码文本匹配的对应断言。环境见 src/test-support/dom-harness.mjs。
+// 用户可见行为的真实 DOM 测试。环境见 test/support/dom-harness.mjs。
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { openWorkspace, closeAllWindows, wait, until } from '../src/test-support/dom-harness.mjs';
+import { openWorkspace, closeAllWindows, wait, until } from './support/dom-harness.mjs';
 
 const options = { timeout: 60000 };
 test.afterEach(() => closeAllWindows());
@@ -238,4 +237,130 @@ test('a complete project backup can be exported and restored from Settings', opt
     w.URL.createObjectURL = createObjectURL;
     w.URL.revokeObjectURL = revokeObjectURL;
   }
+});
+
+const historyTexts = d => [...d.querySelectorAll('.rn-session-bubble-text')].map(node => node.textContent);
+
+test('long histories render a window; source filter and search work on the whole history', options, async () => {
+  const p = openWorkspace({ fresh: true });
+  await p.mount();
+  const line = i => `2026-10-${String(1 + Math.floor(i / 50)).padStart(2, '0')} 09:${String(i % 50).padStart(2, '0')}`;
+  await p.importText(
+    'QQ聊天.txt',
+    Array.from({ length: 600 }, (_, i) => `${line(i)} ${i % 2 ? '小禾' : '我'}: 第${i}句`).join('\n')
+  );
+  await p.click('确认并导入');
+  await until(() => /导入完成/.test(p.text()), { message: '未导入完成' });
+  await p.click('沟通');
+  const { d } = p;
+  assert.equal(historyTexts(d).length, 120, '先只渲染最近一段');
+  assert.equal(historyTexts(d).at(-1), '第599句');
+  const source = [...d.querySelectorAll('.rn-history-toolbar select')][0];
+  await p.choose(source, 'qq');
+  await wait(20);
+  assert.equal(historyTexts(d).at(-1), '第599句');
+  await p.choose(source, 'wechat');
+  await wait(20);
+  assert.match(d.querySelector('.rn-session-history').textContent, /还没有双方聊天记录/);
+  await p.choose(source, 'all');
+  await p.type(d.querySelector('input[aria-label="搜索聊天记录"]'), '第7句');
+  assert.deepEqual(historyTexts(d), ['第7句']);
+  // 双击搜索结果：回到完整历史中的位置，并选作生成背景。
+  await p.dispatch(d.querySelector('.rn-session-message'), new p.w.MouseEvent('dblclick', { bubbles: true }));
+  await wait(60);
+  assert.equal(historyTexts(d)[0], '第0句');
+  assert.ok(p.button('恢复最新对话'));
+});
+
+test('topic feedback is saved on the contact and can be undone', options, async () => {
+  const p = openWorkspace({ fresh: true });
+  await p.mount();
+  await p.importSample();
+  await p.click('沟通');
+  assert.ok(p.button('不合适'), '示例聊天有话题建议');
+  await p.click('不合适');
+  assert.ok(p.button('恢复此话题'));
+  await p.click('恢复此话题');
+  assert.ok(p.button('不合适'));
+});
+
+test('Ctrl+Enter in the intent box drafts locally when no model is configured', options, async () => {
+  const p = openWorkspace({ fresh: true });
+  await p.mount();
+  await p.importSample();
+  await p.click('沟通');
+  const box = p.d.querySelector('textarea[aria-label="回复意图"]');
+  await p.press(box, 'Enter');
+  assert.equal(p.button('复制草稿'), undefined, '单独回车只换行');
+  await p.press(box, 'Enter', { ctrlKey: true });
+  assert.ok(p.button('复制草稿'));
+  assert.match(p.text(), /来源：本地草稿/);
+});
+
+test('keyboard tab changes keep focus on the tab, in-page links move it to the panel', options, async () => {
+  const p = openWorkspace({ fresh: true });
+  await p.mount();
+  await p.importSample();
+  const { d } = p,
+    first = d.querySelector('.rn-group-tabs [aria-selected=true]');
+  first.focus();
+  await p.press(first, 'ArrowRight');
+  const current = d.querySelector('.rn-group-tabs [aria-selected=true]');
+  assert.notEqual(current, first);
+  assert.equal(d.activeElement, current);
+  await p.click('记录与评分');
+  await p.click('互动评分');
+  await p.click('查看每日历程');
+  assert.equal(d.activeElement, d.getElementById('rn-panel'));
+});
+
+test('page changes fade in once, and not at all with reduced motion', options, async () => {
+  const p = openWorkspace({ fresh: true });
+  let animated = 0;
+  p.w.Element.prototype.animate = () => void animated++;
+  await p.mount();
+  assert.equal(animated, 0, '首次显示不做动画');
+  await p.click('设置');
+  assert.equal(animated, 1);
+  p.w.matchMedia = () => ({ matches: true });
+  await p.click('联系人');
+  assert.equal(animated, 1);
+});
+
+test(
+  'the header pulse opens the relationship analysis; choosing a chart period opens its calendar day',
+  options,
+  async () => {
+    const p = openWorkspace({ fresh: true });
+    await p.mount();
+    await p.importSample();
+    const { d, w } = p;
+    d.querySelector('.rn-pulse').click();
+    await wait(20);
+    assert.deepEqual(selectedTab(d, 1), ['关系分析']);
+    await p.click('每日历程');
+    const scrolled = [];
+    w.Element.prototype.scrollIntoView = function () {
+      scrolled.push(this);
+    };
+    const bar = d.querySelector('#rn-bar-chart-title').closest('svg').querySelector('[role=button]');
+    await p.dispatch(bar, new w.MouseEvent('click', { bubbles: true }));
+    await wait(60);
+    assert.equal(d.querySelector('details.rn-more').open, true);
+    assert.match(p.text(), /2026-10-21 · 当天概览/);
+    assert.equal(scrolled.length, 1);
+  }
+);
+
+test('cleared data can be brought back with undo', options, async () => {
+  const p = openWorkspace({ fresh: true });
+  await p.mount();
+  await p.importSample();
+  p.w.confirm = () => true;
+  await p.click('设置');
+  await p.click('清除已保存数据');
+  await until(() => p.button('撤销清除'), { message: '没有提供撤销' });
+  assert.match(p.text(), /0 位联系人/);
+  await p.click('撤销清除');
+  await until(() => /1 位联系人/.test(p.text()), { message: '没有恢复' });
 });

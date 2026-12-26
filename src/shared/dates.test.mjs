@@ -10,7 +10,7 @@ test('date helpers reuse one Intl.DateTimeFormat instead of constructing one per
   };
   try {
     const { shanghaiDateKey } = await import('./dates.js?count');
-    const { formatChatDayKey, formatChatTimestamp } = await import('../workspace.js?count');
+    const { formatChatDayKey, formatChatTimestamp } = await import('../ui/format.js?count');
     const before = constructed;
     for (let i = 0; i < 500; i++) {
       shanghaiDateKey(1793358084 + i * 3600);

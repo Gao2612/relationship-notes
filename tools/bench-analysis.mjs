@@ -1,7 +1,7 @@
 // 分析性能基准：生成 N 条虚构聊天（默认 20000），测量主要分析函数的耗时。
 // 用法：node tools/bench-analysis.mjs [条数]    （pnpm run bench）
 // 只用于本地比较优化前后，不属于测试，数字随机器而变。
-import * as E from '../src/client-engine.js';
+import * as E from '../src/engine.js';
 
 const count = Number(process.argv[2]) || 20000;
 const lines = [

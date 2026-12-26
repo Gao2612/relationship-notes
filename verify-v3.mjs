@@ -1,29 +1,36 @@
 import assert from 'node:assert/strict';
-import { readFileSync, existsSync } from 'node:fs';
+import { existsSync, readdirSync, readFileSync } from 'node:fs';
 import { spawn } from 'node:child_process';
 import { availableParallelism } from 'node:os';
 import { fileURLToPath } from 'node:url';
-import { compactSource } from './src/test-support/compact-source.mjs';
 const read = p => readFileSync(new URL(p, import.meta.url), 'utf8');
 const pkg = JSON.parse(read('./package.json'));
 const client = read('./client.js');
 new Function(client);
 assert.match(client, /window\.__ModuleLoader__\.load/);
-const appSource = compactSource(read('./src/workspace.js'));
+const appSource = readdirSync(new URL('./src/', import.meta.url), { recursive: true })
+  .filter(name => name.endsWith('.js'))
+  .map(name => read('./src/' + name.replaceAll('\\', '/')))
+  .join('\n');
 assert.doesNotMatch(appSource, /ctx\.styles|iframe|dangerouslySetInnerHTML|localStorage|sessionStorage/);
 assert.match(appSource, /ctx\.subdsh\.register/);
 // 不再接管 DSH 侧栏的 workspaces 区域；原生侧栏面板只作为“宿主没有 subdsh 容器”时的退路。
 assert.doesNotMatch(client, /sidebar\.workspaces|ctx\.slots/);
-assert.match(
-  appSource,
-  /if\(hasService\('subdsh'\)\)return;ui\.effect\(function\*\(\)\{[\s\S]{0,300}?name:'sidebar\.panellist'/
-);
+assert.match(appSource, /if \(hasService\('subdsh'\)\) return;\s+ui\.effect\([\s\S]{0,400}?name: 'sidebar\.panellist'/);
 assert.equal((client.match(/sidebar\.panellist/g) || []).length, 2);
 assert.match(client, /消息均衡度|互动评分/);
 assert.match(client, /useSyncExternalStore/);
 assert.match(client, /AbortController/);
 assert.match(pkg.version, /^\d+\.\d+\.\d+(?:-[\w.-]+)?$/);
-for (const p of ['index.js', 'services/reply.js', 'src/analysis.js', 'client.js', 'cordis.patch.yml', 'icon.svg'])
+for (const p of [
+  'index.js',
+  'services/reply.js',
+  'src/plugin.js',
+  'src/engine.js',
+  'client.js',
+  'cordis.patch.yml',
+  'icon.svg'
+])
   assert(existsSync(new URL(p, import.meta.url)), p);
 const zh = JSON.parse(read('./locale/zh.json')),
   en = JSON.parse(read('./locale/en.json'));
@@ -31,14 +38,10 @@ assert.deepEqual(Object.keys(zh).sort(), Object.keys(en).sort());
 console.log(
   'PASS packaged factory, native sidebar, source files, locales, cancellation and no embedded credential/storage UI'
 );
-const fs = await import('node:fs/promises');
-const tests = (await fs.readdir(new URL('./src/', import.meta.url), { recursive: true }))
-  .filter(name => name.endsWith('.test.mjs'))
-  .map(name => 'src/' + name.replaceAll('\\', '/'));
-tests.push(
-  ...(await fs.readdir(new URL('./test/', import.meta.url)))
+const tests = ['src', 'test'].flatMap(directory =>
+  readdirSync(new URL('./' + directory + '/', import.meta.url), { recursive: true })
     .filter(name => name.endsWith('.test.mjs'))
-    .map(name => 'test/' + name)
+    .map(name => directory + '/' + name.replaceAll('\\', '/'))
 );
 const childEnv = { ...process.env };
 delete childEnv.NODE_TEST_CONTEXT;

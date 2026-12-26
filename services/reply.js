@@ -1,6 +1,6 @@
 // POST reply：根据聊天背景生成一条可编辑草稿；明确边界时直接返回本地草稿，不调用模型。
-import { generateLocalDraft } from '../src/analysis.js';
-import { summarizeSelfProfile } from '../src/self-profile.js';
+import { generateLocalDraft } from '../src/reply/local-draft.js';
+import { summarizeSelfProfile } from '../src/profile/self-profile.js';
 import { HttpError, bounded, jsonHandler, readJson } from './shared/http.js';
 import { applyModelRoutes, requireDefaultModel, streamText, textMessage } from './shared/llm.js';
 import { GENERATION_STOPPED, LLM_FAILURE, record, text, validateDayStats } from './shared/chat-validation.js';

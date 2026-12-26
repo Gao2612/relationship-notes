@@ -1,6 +1,6 @@
 // POST interpretation / analysis-history：近期可能解释，以及全历史滚动归纳。
 import { createHash } from 'node:crypto';
-import { summarizeSelfProfile } from '../src/self-profile.js';
+import { summarizeSelfProfile } from '../src/profile/self-profile.js';
 import { HttpError, bounded, isPlainObject, jsonHandler, readJson } from './shared/http.js';
 import { applyModelRoutes, parseModelJson, streamText, textMessage } from './shared/llm.js';
 

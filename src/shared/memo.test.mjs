@@ -1,8 +1,8 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { memoText } from './memo.js';
-import { analyzeDailyTimeline, timelineDayCount } from '../analysis.js';
-import * as signals from '../interaction-signals.js';
+import { analyzeDailyTimeline, timelineDayCount } from '../analysis/daily-timeline.js';
+import * as signals from '../analysis/interaction-signals.js';
 
 test('memoText caches strings, passes other values through, and stays bounded', () => {
   let calls = 0;

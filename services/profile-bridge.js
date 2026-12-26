@@ -1,5 +1,5 @@
 import { randomUUID } from 'node:crypto';
-import { profileExpiryTime } from '../src/profile-lifecycle.js';
+import { profileExpiryTime } from '../src/profile/profile-lifecycle.js';
 import { HttpError, isPlainObject, jsonHandler, readJson, registerRoute } from './shared/http.js';
 
 // An explicit, short-lived copy of ONE browser-selected contact. IndexedDB

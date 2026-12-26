@@ -4,8 +4,8 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import vm from 'node:vm';
-import * as E from '../src/client-engine.js';
-import { slimMessages, rehydrate } from '../src/analysis-offload.js';
+import * as E from '../src/engine.js';
+import { slimMessages, rehydrate } from '../src/analysis/offload.js';
 
 const client = readFileSync(new URL('../client.js', import.meta.url), 'utf8');
 

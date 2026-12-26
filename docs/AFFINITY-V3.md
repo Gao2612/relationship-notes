@@ -1,6 +1,6 @@
 # 关系分析 v3 设计说明
 
-更新：2026-11-17。代码：`src/affinity/`（纯模块）、`affinity-service.js`（宿主路由）、`src/views/relationship-insight.js`（页面）。
+更新：2026-11-17。代码：`src/analysis/affinity/`（纯模块）、`services/affinity.js`（宿主路由）、`src/views/relationship-insight.js`（页面）。
 
 ## 1. 目标与边界
 
@@ -104,6 +104,6 @@ v3 是插件唯一的评分系统。旧版「好感线索分 v2.3」的计分函
 
 ## 7. 验证
 
-- `src/affinity/affinity.test.mjs`：LSM 对称与小样本、周切分与缺口、转向识别、收缩、AI 融合的置信度与偏移上限、分歧标记、边界封顶与 AI 边界只提示、摩擦与修复、AI 补充规则漏判的摩擦、趋势区间、CUSUM 检出与不误报、阶段驱动因素、缓存指纹失效、请求抽样、解释的三类分离。
+- `src/analysis/affinity/affinity.test.mjs`：LSM 对称与小样本、周切分与缺口、转向识别、收缩、AI 融合的置信度与偏移上限、分歧标记、边界封顶与 AI 边界只提示、摩擦与修复、AI 补充规则漏判的摩擦、趋势区间、CUSUM 检出与不误报、阶段驱动因素、缓存指纹失效、请求抽样、解释的三类分离。
 - `test/affinity-service.test.mjs`：伪造/错位引用、无引用评分、概率与诊断措辞、边界引用来源、输入校验、HTTP 状态映射、路由注册。
 - 实际宿主：npm 公开版 `@deepseek-ai/dsh` 0.2.2-rc.1 Web 中安装插件，路由注册与输入校验正常；无 API Key 时模型调用返回 502，界面显示错误并保留规则层结果。

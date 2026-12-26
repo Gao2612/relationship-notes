@@ -1,5 +1,5 @@
 // 「评分规则」页：关系分析 v3 的完整计算口径。
-// 数值全部取自 src/affinity/ 导出的常量与维度定义，界面说明与实际计算同源，不另写一份数字。
+// 数值全部取自 src/analysis/affinity/ 导出的常量与维度定义，界面说明与实际计算同源，不另写一份数字。
 export const RECOGNITION_RULES = Object.freeze([
   {
     id: 'turns',
