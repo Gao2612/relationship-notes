@@ -104,6 +104,7 @@
 ```sh
 pnpm install --frozen-lockfile
 pnpm run build
+pnpm run lint
 pnpm test
 ```
 
@@ -142,13 +143,13 @@ node tools/package-release.mjs --out <新的输出目录>
 
 - **容器契约**：顶层只声明 `inject: ['locale']`；`subdsh` 在插件内以嵌套注入等待，不作为必需依赖。
 - **宿主路由**：`/api/relationship-notes/` 下的回复、导入、档案、解释与 `affinity-analysis` 路由，见 [宿主接口说明](docs/HOST-API.md)。
-- **主题**：颜色从宿主主题变量派生（含 `--dsw-alias-*` 兜底链，`src/host-tokens.js`），浅色/深色 × PC/手机四种组合均已在实际 DSH Web 中验证。
+- **主题**：颜色从宿主主题变量派生（含 `--dsw-alias-*` 兜底链，`src/ui/host-tokens.js`），浅色/深色 × PC/手机四种组合均已在实际 DSH Web 中验证。
 - **模型**：AI 功能使用 DSH 配置的模型服务（`llm.prepareCall`）；未配置 API 密钥时 AI 请求失败（实测返回 502），规则层功能不受影响。
 - 已知限制见 [已知问题](docs/KNOWN-ISSUES.md)。
 
 ## 评分与分析规则（关系分析 v3）
 
-关系分析 v3 是插件唯一的评分系统：「关系分析」「每日历程」「互动评分」「打分依据」「评分规则」、月/年图表、页头关系脉搏与关系阶段都使用本节的公式（各页面的粒度见[下文](#各页面使用的粒度)）。本节与代码逐项对应：`src/affinity/`（规则层、模型、长期变化）与 `affinity-service.js`（AI 路由与校验），模型版本 `3.0`。
+关系分析 v3 是插件唯一的评分系统：「关系分析」「每日历程」「互动评分」「打分依据」「评分规则」、月/年图表、页头关系脉搏与关系阶段都使用本节的公式（各页面的粒度见[下文](#各页面使用的粒度)）。本节与代码逐项对应：`src/analysis/affinity/`（规则层、模型、长期变化）与 `affinity-service.js`（AI 路由与校验），模型版本 `3.0`。
 
 v3 不输出单一的“好感分”。它按时段评估六个有研究依据的互动过程，加上摩擦与修复，再把规则统计、AI 上下文评定、长期变化和逐条原文证据放在同一页。所有指数概括的是**可观察的互动过程**，不是“对方喜欢你的概率”，也不诊断依恋类型或人格。
 
@@ -331,7 +332,7 @@ $$
 
 本 README 提供中文、英文与日文版本；插件界面本身以中文为主。
 
-`locale/zh.json` 与 `locale/en.json` 由 `build.mjs` 从 `src/workspace.js` 的 `textPairs` 生成，**目前只覆盖两项**：导航名称（`nav`）与隐私说明（`privacy`，用于模块标题/描述）。
+`locale/zh.json` 与 `locale/en.json` 由 `build.mjs` 从 `src/locale-text.js` 的 `textPairs` 生成，**目前只覆盖两项**：导航名称（`nav`）与隐私说明（`privacy`，用于模块标题/描述）。
 
 - 其余界面文案、页面标题与按钮仍为中文硬编码，没有英文版本。
 - 因此当前不做“完整 i18n”承诺：英文环境只会在导航与模块描述处看到英文，其余保持中文。

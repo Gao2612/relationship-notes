@@ -12,6 +12,13 @@ function globPattern(pattern) {
   return new RegExp('^' + parts.join('/').replaceAll('(?:[^/]+/)*/', '(?:[^/]+/)*') + '$');
 }
 
+/** 暂存目录由本进程创建，删除前仍核对父目录与名称。 */
+async function removeStage(stage, output) {
+  if (dirname(stage) !== output || !relative(output, stage).startsWith('.stage-'))
+    throw new Error('暂存目录校验失败。');
+  await rm(stage, { recursive: true, force: true });
+}
+
 export async function collectReleaseFiles(root, pkg) {
   const patterns = pkg.files.map(globPattern);
   const selected = [];
@@ -172,10 +179,7 @@ async function main(args) {
     await writeFile(manifest, JSON.stringify({ version: pkg.version, files: entries }, null, 2) + '\n', { flag: 'wx' });
     console.log(archive);
   } finally {
-    // 暂存目录由本进程创建，删除前核对父目录与名称。
-    if (dirname(stage) !== output || !relative(output, stage).startsWith('.stage-'))
-      throw new Error('暂存目录校验失败。');
-    await rm(stage, { recursive: true, force: true });
+    await removeStage(stage, output);
   }
 }
 

@@ -1,12 +1,10 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {
-  createReplyHandler,
-  createModelsHandler,
-  createMediaAnalysisHandler,
-  createTimelineAnalysisHandler,
-  apply
-} from '../reply-service.js';
+import { createReplyHandler } from '../services/reply.js';
+import { createModelsHandler } from '../services/models.js';
+import { createMediaAnalysisHandler } from '../services/media.js';
+import { createTimelineAnalysisHandler } from '../services/timeline.js';
+import { apply } from '../index.js';
 const input = {
   provider: 'p',
   model: 'm',
@@ -124,30 +122,51 @@ test('output cap fails safely', async () => {
   const r = await createReplyHandler(fake([{ type: 'text-delta', text: 'x'.repeat(4001) }]))(req());
   assert.equal((await r.json()).ok, false);
 });
-test('registers only scoped authenticated app routes', () => {
-  const routes = [];
-  apply({
-    inject(deps, cb) {
-      assert.deepEqual(deps, ['connection', 'llm', 'agentDefaultModel', 'attachments']);
-      cb({
-        connection: { fetch: { register: r => routes.push(r) } },
-        llm: fake(),
-        agentDefaultModel: { currentSelection: () => ({ provider: 'p', model: 'm' }) },
-        attachments: { saveImage() {} }
-      });
-    }
-  });
+test('registers every route as a buffered POST, and only media analysis depends on the attachment service', () => {
+  const collect = missing => {
+    const paths = [];
+    apply({
+      inject(names, callback) {
+        if (names.includes(missing)) return;
+        callback({
+          connection: {
+            fetch: {
+              register(route) {
+                assert.equal(route.requestBody, 'buffered');
+                assert.deepEqual(route.methods, ['POST']);
+                paths.push(route.path.replace('/api/relationship-notes/', ''));
+              }
+            }
+          },
+          llm: fake(),
+          agentDefaultModel: { currentSelection: () => ({ provider: 'p', model: 'm' }) },
+          attachments: { saveImage() {} },
+          tools: { register() {} }
+        });
+      }
+    });
+    return paths.sort();
+  };
+  const all = [
+    'affinity-analysis',
+    'analysis-history',
+    'import/ack',
+    'import/read',
+    'interpretation',
+    'media-analysis',
+    'models',
+    'profile-analysis',
+    'profile/ack',
+    'profile/pending',
+    'profile/sync',
+    'reply',
+    'timeline-analysis'
+  ];
+  assert.deepEqual(collect(), all);
   assert.deepEqual(
-    routes.map(r => r.path),
-    [
-      '/api/relationship-notes/models',
-      '/api/relationship-notes/reply',
-      '/api/relationship-notes/timeline-analysis',
-      '/api/relationship-notes/media-analysis',
-      '/api/relationship-notes/profile-analysis'
-    ]
+    collect('attachments'),
+    all.filter(path => path !== 'media-analysis')
   );
-  assert.ok(routes.every(r => r.requestBody === 'buffered' && r.methods[0] === 'POST'));
 });
 
 test('media analysis saves selected local frames to DSH attachments and uses the DSH image model', async () => {

@@ -1,6 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import * as E from '../client-engine.js';
+import * as E from '../engine.js';
+import * as Views from './index.js';
 
 const React = {
   useState: v => [v, () => {}],
@@ -38,7 +39,7 @@ const contact = extra => ({
 });
 
 test('renders the index, legend of evidence types and a model hint when no model is configured', () => {
-  const View = E.createRelationshipInsightView(React, E);
+  const View = Views.createRelationshipInsightView(React, E);
   const tree = render(
     View({
       contact: contact([]),
@@ -64,7 +65,7 @@ test('renders the index, legend of evidence types and a model hint when no model
 });
 
 test('a boundary week shows a prominent alert and the run button counts pending weeks', () => {
-  const View = E.createRelationshipInsightView(React, E);
+  const View = Views.createRelationshipInsightView(React, E);
   const tree = render(
     View({
       contact: contact([msg('小禾', '以后别再联系我了', '2026-10-07 09:00:00')]),
@@ -81,7 +82,7 @@ test('a boundary week shows a prominent alert and the run button counts pending 
 });
 
 test('empty contacts render an explanatory empty state', () => {
-  const View = E.createRelationshipInsightView(React, E);
+  const View = Views.createRelationshipInsightView(React, E);
   assert.match(
     text(render(View({ contact: { id: 'x', self: '我', target: '小禾', messages: [] } }))),
     /还没有双方可分析的聊天记录/

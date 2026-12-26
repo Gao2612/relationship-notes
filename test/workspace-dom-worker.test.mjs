@@ -1,8 +1,8 @@
 // 大体量聊天走 Web Worker：导入 4000 条消息后，需要整段分析的页面先显示“正在后台分析”，
-// 其他页面照常可用；Worker 回复后自动显示结果。环境见 src/test-support/dom-harness.mjs。
+// 其他页面照常可用；Worker 回复后自动显示结果。环境见 test/support/dom-harness.mjs。
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { openWorkspace, closeAllWindows, until } from '../src/test-support/dom-harness.mjs';
+import { openWorkspace, closeAllWindows, until } from './support/dom-harness.mjs';
 
 test.afterEach(() => closeAllWindows());
 

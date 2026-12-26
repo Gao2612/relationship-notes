@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { apply } from '../import-service.js';
+import { apply } from '../services/import-queue.js';
 
 const sample = {
   self: '我',

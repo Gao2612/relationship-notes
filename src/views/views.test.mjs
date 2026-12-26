@@ -1,9 +1,10 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import * as E from '../client-engine.js';
+import * as E from '../engine.js';
+import * as Views from './index.js';
 function harness(factory) {
-  let cursor = 0,
-    hooks = [];
+  let cursor = 0;
+  const hooks = [];
   const React = {
     createElement: (type, props, ...children) => ({ type, props: props || {}, children: children.flat(Infinity) }),
     useRef: value => ({ current: value }),
@@ -44,7 +45,7 @@ const base = () =>
   });
 test('evidence dialog resolves original context and closes through its action', () => {
   const contact = base(),
-    app = harness(E.createEvidenceContextView);
+    app = harness(Views.createEvidenceContextView);
   let closed = false;
   const nodes = app.render({
     contact,
@@ -58,7 +59,7 @@ test('evidence dialog resolves original context and closes through its action', 
 });
 test('topic feedback hides a topic and restores it through visible controls', () => {
   let contact = base();
-  const app = harness(E.createTopicSuggestionsView),
+  const app = harness(Views.createTopicSuggestionsView),
     props = () => ({
       result: E.suggestNextSteps(contact),
       onFeedback: (item, status) => (contact = E.recordTopicFeedback(contact, item, status)),
@@ -76,7 +77,7 @@ test('reply feedback requires explicit approval and allows undo without automati
   let profile = E.normalizeSelfProfile({ samples: [{ text: '旧样例' }] }),
     changes = 0;
   const before = profile,
-    app = harness(E.createReplyFeedbackView),
+    app = harness(Views.createReplyFeedbackView),
     props = () => ({
       contactId: 'person',
       draft: '好呀，等你方便。',
@@ -96,7 +97,7 @@ test('reply feedback requires explicit approval and allows undo without automati
 });
 test('share scope preview prevents invalid limits and applies a valid scope without enabling sharing', () => {
   let applied;
-  const app = harness(E.createShareScopeView),
+  const app = harness(Views.createShareScopeView),
     props = { contact: base(), scope: {}, onApply: value => (applied = value) };
   let nodes = app.render(props);
   nodes.find(n => n.type === 'input' && n.props.type === 'number').props.onChange({ target: { value: '0' } });
@@ -110,7 +111,7 @@ test('share scope preview prevents invalid limits and applies a valid scope with
 });
 test('period review changes persisted preferences and opens its evidence', () => {
   const contact = base(),
-    app = harness(E.createPeriodReviewView);
+    app = harness(Views.createPeriodReviewView);
   let preferences, reference;
   const nodes = app.render({
     contact,
@@ -128,7 +129,7 @@ test('contact followup completion and reopening use lifecycle actions', () => {
     ...base(),
     profileSummary: [{ uid: 'f', field: 'followup', value: '问候考试进展', status: 'active', confirmed: true }]
   };
-  const app = harness(E.createProfileLifecycleView),
+  const app = harness(Views.createProfileLifecycleView),
     props = () => ({ contact, onAction: action => (contact = E.changeProfile(contact, action)), onEvidence() {} });
   find(app.render(props()), '标记已完成').props.onClick();
   assert.equal(E.profileRows(contact)[0].status, 'completed');
@@ -140,7 +141,7 @@ test('own-plan controls complete plans without losing expression samples', () =>
     plans: [{ text: '周末爬山', when: '周六' }],
     samples: [{ text: '嗯，好呀' }]
   });
-  const app = harness(E.createSelfPlanView),
+  const app = harness(Views.createSelfPlanView),
     props = () => ({ profile, onChange: value => (profile = value) });
   find(app.render(props()), '完成计划').props.onClick();
   assert.equal(profile.plans[0].planState, 'completed');
@@ -154,7 +155,7 @@ test('unconfirmed contact proposals cannot be completed, cancelled or expired th
       ...base(),
       profileSummary: [{ uid: 'f', field: 'followup', value: '模型提议', status: 'pending', confirmed: false }]
     },
-    app = harness(E.createProfileLifecycleView),
+    app = harness(Views.createProfileLifecycleView),
     nodes = app.render({
       contact,
       onAction() {
@@ -169,7 +170,7 @@ test('unconfirmed contact proposals cannot be completed, cancelled or expired th
 });
 test('missing and ambiguous evidence show explicit status instead of unrelated context', () => {
   const contact = base(),
-    app = harness(E.createEvidenceContextView);
+    app = harness(Views.createEvidenceContextView);
   let nodes = app.render({ contact, reference: { messageId: 'removed' }, onClose() {} });
   assert(
     nodes.some(n => n.props.role === 'status' && n.children.some(c => typeof c === 'string' && c.includes('无法定位')))
@@ -186,7 +187,7 @@ test('missing and ambiguous evidence show explicit status instead of unrelated c
 });
 test('share date inversion cannot apply while a corrected date range can', () => {
   let applied;
-  const app = harness(E.createShareScopeView),
+  const app = harness(Views.createShareScopeView),
     props = {
       contact: base(),
       scope: { since: '2026-11-02', until: '2026-11-01' },
@@ -204,7 +205,7 @@ test('share date inversion cannot apply while a corrected date range can', () =>
 });
 test('period review date control retains selected period in preference updates', () => {
   let preferences;
-  const app = harness(E.createPeriodReviewView),
+  const app = harness(Views.createPeriodReviewView),
     nodes = app.render({
       contact: base(),
       preferences: { period: 'week', anchor: '2026-11-01' },
@@ -221,7 +222,7 @@ test('relation stage view saves manual profile and stage override', () => {
     ...base(),
     relationProfile: { label: '小林', context: '大学同学，聊工作和电影', expectation: '先做稳定的朋友' }
   };
-  const app = harness(E.createRelationStageView),
+  const app = harness(Views.createRelationStageView),
     props = () => ({ contact, onAction: value => (action = value), onEvidence() {} });
   let nodes = app.render(props());
   assert(nodes.some(n => n.children.includes('关系画像与阶段')));

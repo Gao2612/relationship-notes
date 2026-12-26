@@ -30,6 +30,13 @@ function readZip(buffer) {
   }
   return entries;
 }
+/** 只删除本测试在系统临时目录下创建的目录。 */
+async function removeTemp(root) {
+  const checked = resolve(root);
+  assert.equal(dirname(checked), resolve(tmpdir()));
+  await rm(checked, { recursive: true, force: true });
+}
+
 test('ZIP is written without PowerShell, uses forward slashes and round-trips content', async () => {
   const root = await mkdtemp(join(tmpdir(), 'relationship-package-test-'));
   try {
@@ -49,8 +56,7 @@ test('ZIP is written without PowerShell, uses forward slashes and round-trips co
     assert.equal(entries[2].data, '关系手记');
     await assert.rejects(zipStage(stage, archive), /已存在/);
   } finally {
-    if (dirname(resolve(root)) !== resolve(tmpdir())) throw Error('Unsafe cleanup');
-    await rm(root, { recursive: true, force: true });
+    await removeTemp(root);
   }
 });
 test('crc32 matches the reference value', () => {
@@ -75,9 +81,6 @@ test('release selection includes nested runtime imports and docs but excludes de
     const selected = await collectReleaseFiles(root, { files: ['src/**/*.js'] });
     assert.deepEqual(selected, ['README.md', 'docs/HOST-API.md', 'package.json', 'src/entry.js', 'src/shared/text.js']);
   } finally {
-    const checked = resolve(root);
-    if (dirname(checked) !== resolve(tmpdir()) || !checked.includes('relationship-package-test-'))
-      throw Error('Unsafe test cleanup');
-    await rm(checked, { recursive: true, force: true });
+    await removeTemp(root);
   }
 });

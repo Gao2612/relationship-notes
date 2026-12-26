@@ -1,9 +1,9 @@
 // 真实 DOM 冒烟测试：在 jsdom 中用真实 React 18 渲染构建产物 client.js，
 // 走一遍“载入内置示例 → 确认身份 → 导入 → 浏览全部页面 → 重新打开后从 IndexedDB 恢复”。
-// 只覆盖渲染装配与主流程，不替代各模块的行为测试。环境见 src/test-support/dom-harness.mjs。
+// 只覆盖渲染装配与主流程，不替代各模块的行为测试。环境见 test/support/dom-harness.mjs。
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { openWorkspace, closeAllWindows, wait, until } from '../src/test-support/dom-harness.mjs';
+import { openWorkspace, closeAllWindows, wait, until } from './support/dom-harness.mjs';
 
 test(
   'built client renders in a real DOM, imports the sample chat, shows every page and restores from IndexedDB',

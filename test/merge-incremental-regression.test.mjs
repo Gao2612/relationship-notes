@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { mergeContactImport } from '../src/engine.js';
+import { mergeContactImport } from '../src/chat/contacts.js';
 const message = (timestamp, text = 'new') => ({ sender: 'them', text, timestamp, file: 'QQ.json' });
 const old = () => ({
   id: 'c',
