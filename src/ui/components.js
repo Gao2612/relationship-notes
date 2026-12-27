@@ -52,7 +52,7 @@ export function createUi(app) {
     return h(
       'div',
       { className: 'rn-muted rn-source' },
-      parts.filter(Boolean).join(' · '),
+      h('span', null, parts.filter(Boolean).join(' · ')),
       message.text &&
         button('查看原文上下文', () =>
           app.contacts.showEvidence(app.store.getSnapshot().selectedId, {

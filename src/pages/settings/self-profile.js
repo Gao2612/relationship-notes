@@ -15,7 +15,7 @@ export function createSelfProfileEditor(app) {
       h('textarea', {
         value,
         onChange: e => onChange(e.target.value),
-        rows: 3,
+        rows: 2,
         maxLength: 4000,
         placeholder,
         'aria-label': label
@@ -46,8 +46,8 @@ export function createSelfProfileEditor(app) {
     };
     return h(
       'section',
-      { className: 'rn-self-profile' },
-      h('h3', null, '我的表达档案'),
+      { className: 'rn-box rn-self-profile' },
+      h('h2', null, '我的表达档案'),
       muted('填写你认可的表达习惯和真实样例。生成回复时会把这些内容交给你选择的模型；每行填写一项。'),
       h(
         'div',

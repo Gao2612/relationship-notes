@@ -96,10 +96,9 @@ export function createShell(app) {
     return h(
       'div',
       {
-        className: 'rn-actions rn-source-filter',
+        className: 'rn-source-filter',
         role: 'group',
-        'aria-label': '记录来源',
-        style: { marginBottom: 16 }
+        'aria-label': '记录来源'
       },
       ...SOURCES.map(([key, label]) =>
         button(`${label} ${counts[key]} 条`, () => set({ recordSource: key }), {
@@ -174,7 +173,7 @@ export function createShell(app) {
         }
       },
       h('style', null, hostCss),
-      h(Header, { s, contact, group }),
+      h(Header, { s, contact }),
       h(TabStrip, {
         label: '主导航',
         items: E.NAVIGATION.map(entry => [entry.id, entry.label, entry.id]),

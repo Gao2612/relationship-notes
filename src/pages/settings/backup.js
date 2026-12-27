@@ -21,7 +21,7 @@ function dateRange(contacts) {
 
 export function createBackupSection(app) {
   const { React, h, data } = app,
-    { button, muted } = app.ui;
+    { box, button, muted } = app.ui;
 
   const Preview = ({ record, busy, onRestore, onCancel }) => {
     const { contacts } = record.state,
@@ -71,13 +71,11 @@ export function createBackupSection(app) {
         await data.restore(preview);
         setPreview(null);
       });
-    return h(
-      React.Fragment,
-      null,
-      h('h3', null, '备份与恢复'),
+    return box(
+      '备份与恢复',
       h(
         'label',
-        null,
+        { className: 'rn-check' },
         h('input', { type: 'checkbox', checked: includeMedia, onChange: e => setIncludeMedia(e.target.checked) }),
         '备份包含头像、图片、语音和视频副本'
       ),
@@ -117,11 +115,12 @@ export function createBackupSection(app) {
   };
 
   function DataSection({ s }) {
-    return h(
-      React.Fragment,
-      null,
+    const history = s.importHistory || [];
+    return box(
+      '数据',
       h('h3', null, '导入记录'),
-      ...(s.importHistory || [])
+      !history.length && muted('还没有导入记录。'),
+      ...history
         .toReversed()
         .map((entry, i) =>
           h(

@@ -13,10 +13,10 @@ export function createGoalsPage(app) {
         setLinkedDate(s.goalPrefill.date || '');
       }
     }, [s.goalPrefill, contact?.id]);
+    const titleInput = React.useRef(null);
     if (!contact) return empty();
     const goals = s.goals.filter(g => g.contactId === contact.id),
       shown = tab === 'progress' ? goals.filter(g => g.done) : goals;
-    const titleInput = React.useRef(null);
     const update = (goal, change) =>
         set({ goals: store.getSnapshot().goals.map(g => (g.id === goal.id ? { ...g, ...change } : g)) }),
       openDate = date => {

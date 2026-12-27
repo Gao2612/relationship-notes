@@ -1,19 +1,17 @@
-// 「通用设置」页：表达档案、DSH 读取授权、模型、显示、备份与数据。
+// 「通用设置」页：模型、显示、表达档案、DSH 读取授权、备份与数据，每项一张卡。
 import { modelOptions } from '../../controllers/models.js';
 import { createBackupSection } from './backup.js';
 import { createSelfProfileEditor } from './self-profile.js';
 
 export function createSettingsPage(app) {
-  const { React, h, set, views } = app,
+  const { h, set, views } = app,
     { box, button, muted, select } = app.ui;
   const SelfProfileEditor = createSelfProfileEditor(app),
     { BackupSection, DataSection } = createBackupSection(app);
 
   const SharingSection = ({ s }) =>
-    h(
-      React.Fragment,
-      null,
-      h('h3', null, 'DSH 主对话读取档案'),
+    box(
+      'DSH 主对话读取档案',
       h(views.ShareScopeView, {
         contact: app.contacts.selected(s),
         scope: s.shareScope || {},
@@ -26,7 +24,7 @@ export function createSettingsPage(app) {
       }),
       h(
         'label',
-        null,
+        { className: 'rn-check' },
         h('input', {
           type: 'checkbox',
           checked: Boolean(s.sharedContactId && s.sharedContactId === s.selectedId),
@@ -54,52 +52,47 @@ export function createSettingsPage(app) {
           ? `当前模型：${provider?.name || s.provider} / ${options.find(([id]) => id === s.model)?.[1] || s.model}`
           : '尚未选定可用模型。';
     const chooseModel = model => set({ model, modelOverride: true });
-    return h(
-      'details',
-      { className: 'rn-session-details' },
-      h('summary', null, '回复设置与模型授权'),
+    return box(
+      '回复设置与模型授权',
       muted(s.modelBusy ? '正在读取 DSH 模型…' : current),
       s.modelError && h('p', { className: 'rn-error', role: 'alert' }, s.modelError),
       h(
-        'details',
-        { className: 'rn-session-details' },
-        h('summary', null, '选择其他模型'),
-        h(
-          'div',
-          { className: 'rn-form' },
-          select(
-            '服务商',
-            s.provider,
-            [['', '请选择服务商'], ...s.models.map(p => [p.id, p.name || p.id])],
-            value => set({ provider: value, model: '', modelOverride: true }),
-            { disabled: busy }
-          ),
-          options.length
-            ? select('模型', s.model, [['', '请选择模型'], ...options], chooseModel, { disabled: !s.provider || busy })
-            : h(
-                'label',
-                null,
-                '模型 ID',
-                h('input', {
-                  value: s.model,
-                  onChange: e => chooseModel(e.target.value),
-                  placeholder: '输入该服务商已配置的模型 ID',
-                  disabled: !s.provider || busy
-                }),
-                muted('当前服务商没有返回模型清单；可输入模型 ID，或点击下方重新读取。')
-              ),
-          button('重新读取 DSH 模型', () => app.models.load(), { disabled: busy })
-        )
+        'div',
+        { className: 'rn-form' },
+        select(
+          '服务商',
+          s.provider,
+          [['', '请选择服务商'], ...s.models.map(p => [p.id, p.name || p.id])],
+          value => set({ provider: value, model: '', modelOverride: true }),
+          { disabled: busy }
+        ),
+        options.length
+          ? select('模型', s.model, [['', '请选择模型'], ...options], chooseModel, { disabled: !s.provider || busy })
+          : h(
+              'label',
+              null,
+              '模型 ID',
+              h('input', {
+                value: s.model,
+                onChange: e => chooseModel(e.target.value),
+                placeholder: '输入该服务商已配置的模型 ID',
+                disabled: !s.provider || busy
+              }),
+              s.provider && muted('当前服务商没有返回模型清单；可输入模型 ID，或点击下方重新读取。')
+            )
       ),
-      s.replyBusy && button('取消生成', app.reply.stop)
+      h(
+        'div',
+        { className: 'rn-actions' },
+        button('重新读取 DSH 模型', () => app.models.load(), { disabled: busy }),
+        s.replyBusy && button('取消生成', app.reply.stop)
+      )
     );
   };
 
   const DisplaySection = ({ s }) =>
-    h(
-      React.Fragment,
-      null,
-      h('h3', null, '显示设置'),
+    box(
+      '显示设置',
       h(
         'div',
         { className: 'rn-form' },
@@ -135,13 +128,12 @@ export function createSettingsPage(app) {
     );
 
   return function SettingsPage({ s }) {
-    return box(
-      '通用设置',
+    return h(
+      'div',
+      { className: 'rn-stack' },
+      h('div', { className: 'rn-pair' }, h(ModelSection, { s }), h(DisplaySection, { s })),
       h(SelfProfileEditor, { profile: s.selfProfile }),
-      h(SharingSection, { s }),
-      h(ModelSection, { s }),
-      h(DisplaySection, { s }),
-      h(BackupSection, { s }),
+      h('div', { className: 'rn-pair' }, h(SharingSection, { s }), h(BackupSection, { s })),
       h(DataSection, { s })
     );
   };

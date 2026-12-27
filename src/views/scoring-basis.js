@@ -1,6 +1,7 @@
 // 「打分依据」页：把某一天的关系指数（关系分析 v3，规则层）逐项拆开，并给出所在周、所在月的同口径结果。
 const NAV_STYLE = { minHeight: 44, minWidth: 44, fontSize: 13 };
 const SMALL = { fontSize: 12 };
+const COLUMNS = ['维度', '规则观测', 'x', '证据量 n', '收缩估计 d', '权重', '贡献 100·w·d', '命中原文'];
 const round2 = value => Math.round(value * 100) / 100;
 const fmt = value => (value === null || value === undefined || !Number.isFinite(value) ? '—' : String(round2(value)));
 const RELIABILITY = { high: '可信度高', medium: '可信度中', low: '样本少，可信度低', none: '未评分' };
@@ -183,68 +184,53 @@ export function createScoringBasisView(React, E) {
         ? '第 ' + (index + 1) + ' / ' + days.length + ' 个有记录日。'
         : day.date + ' 没有可识别的记录，已显示最近有记录的一天（' + day.date + '）。'
     );
-    const tableHead = h(
-      'thead',
-      null,
+    const tableHead = h('thead', null, h('tr', null, ...COLUMNS.map(label => h('th', { key: label }, label))));
+    /** 表格行。窄屏改为逐行卡片，列名由 data-label 提供。 */
+    const tableRow = (key, name, cells) =>
       h(
         'tr',
-        null,
-        ...['维度', '规则观测', 'x', '证据量 n', '收缩估计 d', '权重', '贡献 100·w·d', '命中原文'].map((label, i) =>
-          h('th', { key: i }, label)
-        )
-      )
-    );
+        { key },
+        h('th', { scope: 'row' }, name),
+        ...cells.map((cell, i) => h('td', { key: i, 'data-label': COLUMNS[i + 1] }, cell))
+      );
     const rows = basis.rows.map(row =>
-      h(
-        'tr',
-        { key: row.key },
-        h('td', null, h('strong', null, row.label)),
-        h('td', { style: SMALL }, facts[row.key] || '—'),
-        h('td', null, fmt(row.rule)),
-        h('td', null, row.n),
-        h('td', null, h('strong', null, fmt(row.estimate))),
-        h('td', null, Math.round(row.weight * 100) + '%'),
-        h('td', null, fmt(row.contribution)),
-        h('td', null, quotes(row.key))
-      )
+      tableRow(row.key, row.label, [
+        facts[row.key] || '—',
+        fmt(row.rule),
+        row.n,
+        h('strong', null, fmt(row.estimate)),
+        Math.round(row.weight * 100) + '%',
+        fmt(row.contribution),
+        quotes(row.key)
+      ])
     );
     const frictionRow =
       result &&
-      h(
-        'tr',
-        { key: 'friction' },
-        h('td', null, h('strong', null, '摩擦与修复')),
-        h(
-          'td',
-          { style: SMALL },
-          signals
-            ? `摩擦 ${signals.target.conflict}、敷衍或低信息量 ${signals.target.empty}、修复 ${signals.target.repair}`
-            : '—'
-        ),
-        h('td', null, fmt(result.friction.rule)),
-        h('td', null, result.friction.n),
-        h('td', null, h('strong', null, fmt(result.friction.estimate))),
-        h('td', null, '—'),
-        h('td', null, '× ' + fmt(basis.factor)),
-        h('td', null, quotes('friction'))
-      );
+      tableRow('friction', '摩擦与修复', [
+        signals
+          ? `摩擦 ${signals.target.conflict}、敷衍或低信息量 ${signals.target.empty}、修复 ${signals.target.repair}`
+          : '—',
+        fmt(result.friction.rule),
+        result.friction.n,
+        h('strong', null, fmt(result.friction.estimate)),
+        '—',
+        '× ' + fmt(basis.factor),
+        quotes('friction')
+      ]);
     const boundaryRow =
       result &&
-      h(
-        'tr',
-        { key: 'boundary' },
-        h('td', null, h('strong', null, '明确边界')),
-        h('td', { style: SMALL }, result.boundary.rule ? `${result.boundary.count} 个回合` : '未出现'),
-        h('td', null, '—'),
-        h('td', null, '—'),
-        h('td', null, '—'),
-        h('td', null, '—'),
-        h('td', null, result.boundary.rule ? '封顶 30' : '—'),
-        h('td', null, quotes('boundary'))
-      );
+      tableRow('boundary', '明确边界', [
+        result.boundary.rule ? `${result.boundary.count} 个回合` : '未出现',
+        '—',
+        '—',
+        '—',
+        '—',
+        result.boundary.rule ? '封顶 30' : '—',
+        quotes('boundary')
+      ]);
     const table = h(
       'table',
-      { 'aria-label': '当天关系指数分项拆解' },
+      { className: 'rn-stack-table rn-basis-table', 'aria-label': '当天关系指数分项拆解' },
       tableHead,
       h('tbody', null, ...rows, frictionRow, boundaryRow)
     );

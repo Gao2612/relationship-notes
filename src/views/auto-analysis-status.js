@@ -10,11 +10,11 @@ export function createAutoAnalysisStatusView(React) {
     if (!real.length) return null;
     return h(
       'details',
-      null,
+      { className: 'rn-auto-status' },
       h('summary', null, '自动分析进度 · ' + real.length + ' 位联系人'),
       h(
         'p',
-        null,
+        { className: 'rn-muted' },
         '首次自动分批归纳全部导入文本；追加消息只处理新增部分。图片、语音只按已有文字占位处理，不进行媒体识别。模型未配置时等待，可随时暂停。'
       ),
       timeline?.total
@@ -31,7 +31,7 @@ export function createAutoAnalysisStatusView(React) {
           total = cache.totalMessages ?? buildAutoAnalysisPlan(contact).totalMessages;
         return h(
           'div',
-          { key: contact.id },
+          { key: contact.id, className: 'rn-auto-status-row' },
           h('strong', null, contact.target),
           h(
             'span',
