@@ -115,10 +115,17 @@ export function createRelationshipInsightView(React, E) {
             )
       ),
       ...data.map((p, i) =>
-        i % labelEvery === 0 || i === data.length - 1
+        // 末尾一周总是标出；离它太近的常规标签让位，避免两个日期叠在一起。
+        i === data.length - 1 || (i % labelEvery === 0 && data.length - 1 - i >= labelEvery * 0.8)
           ? h(
               'text',
-              { key: 'l' + i, x: x(i), y: H - 8, textAnchor: 'middle', className: 'rn-insight-axis' },
+              {
+                key: 'l' + i,
+                x: x(i),
+                y: H - 8,
+                textAnchor: i && i === data.length - 1 ? 'end' : 'middle',
+                className: 'rn-insight-axis'
+              },
               p.start.slice(5)
             )
           : null
@@ -438,16 +445,13 @@ export function createRelationshipInsightView(React, E) {
         h(
           'p',
           { className: 'rn-insight-chart-legend' },
-          h('span', { className: 'sw line' }),
-          '每周指数　',
-          h('span', { className: 'sw band' }),
-          '80% 区间　',
-          h('span', { className: 'sw ewma' }),
-          '平滑趋势（EWMA）　',
-          h('span', { className: 'sw cp' }),
-          '检测到的变化点　',
-          h('span', { className: 'sw gap' }),
-          '无记录或未评分的周'
+          ...[
+            ['line', '每周指数'],
+            ['band', '80% 区间'],
+            ['ewma', '平滑趋势（EWMA）'],
+            ['cp', '检测到的变化点'],
+            ['gap', '无记录或未评分的周']
+          ].map(([kind, label]) => h('span', { key: kind }, h('i', { className: 'sw ' + kind }), label))
         ),
         analysis.phases.length > 1
           ? h(

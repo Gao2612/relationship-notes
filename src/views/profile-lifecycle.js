@@ -53,7 +53,7 @@ export function createProfileLifecycleView(React, E) {
       rows = E.profileRows(contact).filter(f => !['deleted', 'superseded', 'archived'].includes(f.status));
     return h(
       'details',
-      null,
+      { className: 'rn-lifecycle' },
       h('summary', null, '资料有效期与事项管理 · ' + rows.length + ' 条'),
       h('p', null, '过期、完成或取消的内容不会作为当前事实使用。重新打开是你的明确确认操作。'),
       ...rows.map(f =>

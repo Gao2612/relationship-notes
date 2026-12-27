@@ -61,7 +61,7 @@ test('large chats are analysed in the background worker without blocking navigat
   await p.click('每日历程');
   assert.match(p.text(), /关系指数与互动趋势/);
   await p.click('互动评分');
-  assert.match(p.text(), /互动评分与识别证据/);
+  assert.match(p.text(), /两个总分[\s\S]*识别证据/);
   await p.click('联系人');
   await p.click('关系阶段');
   assert.doesNotMatch(p.text(), /正在后台分析/);

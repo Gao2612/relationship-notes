@@ -77,7 +77,7 @@ export function createScoringRulesView(React, E) {
     const conf = E.LLM_CONFIDENCE;
     const dims = h(
       'table',
-      { 'aria-label': '六个维度、权重与规则层公式' },
+      { className: 'rn-stack-table', 'aria-label': '六个维度、权重与规则层公式' },
       h(
         'thead',
         null,
@@ -91,14 +91,14 @@ export function createScoringRulesView(React, E) {
             'tr',
             { key: d.key },
             h(
-              'td',
-              null,
+              'th',
+              { scope: 'row' },
               h('strong', null, d.label),
               d.llm ? null : h('div', { className: 'rn-muted' }, '不接受 AI 评分')
             ),
-            h('td', { style: { whiteSpace: 'nowrap' } }, pct(d.weight)),
-            h('td', { style: { fontSize: 12 } }, d.rule),
-            h('td', { style: { fontSize: 12 } }, d.definition)
+            h('td', { 'data-label': '权重', style: { whiteSpace: 'nowrap' } }, pct(d.weight)),
+            h('td', { 'data-label': '规则层原始值 x', style: { fontSize: 12 } }, d.rule),
+            h('td', { 'data-label': '定义', style: { fontSize: 12 } }, d.definition)
           )
         )
       )

@@ -1,6 +1,6 @@
 // 「每日历程」页：首屏是趋势图与关键数字，占比、数据表和日历收在“展开更多分析”里。
 import { formatChatDayKey } from '../../ui/format.js';
-import { buildBuckets, mergedIndex, recordedYears } from './buckets.js';
+import { RECENT, buildBuckets, daysInRange, mergedIndex, recentMonths, recordedYears } from './buckets.js';
 import { createCalendar } from './calendar.js';
 import { createCharts } from './charts.js';
 import { createDayDetail } from './day-detail.js';
@@ -31,13 +31,15 @@ export function createDailyPage(app) {
       [moreOpen, setMoreOpen] = React.useState(false),
       [selectedDate, setSelectedDate] = React.useState(latest),
       [month, setMonth] = React.useState(latest.slice(0, 7)),
-      [year, setYear] = React.useState(latest.slice(0, 4)),
+      [range, setRange] = React.useState(RECENT),
       calendarRef = React.useRef(null);
     React.useEffect(() => {
       if (!contact) return;
       setSelectedDate(latest);
       setMonth(latest.slice(0, 7));
-      setYear(latest.slice(0, 4));
+      // 从其他页面带着日期过来，而它早于最近 12 个月时，切到那一年。
+      const recorded = timeline?.days || [];
+      setRange(recorded.length && latest.slice(0, 7) < recentMonths(recorded)[0] ? latest.slice(0, 4) : RECENT);
     }, [contact?.id, latest]);
     return {
       granularity,
@@ -48,8 +50,8 @@ export function createDailyPage(app) {
       setSelectedDate,
       month,
       setMonth,
-      year,
-      setYear,
+      range,
+      setRange,
       calendarRef
     };
   }
@@ -59,12 +61,12 @@ export function createDailyPage(app) {
       { granularity } = state,
       { self, target } = contact;
     const years = recordedYears(days),
-      year = years.includes(state.year) ? state.year : years[0] || state.year,
-      annual = days.filter(day => day.date.startsWith(year)),
-      buckets = buildBuckets(E, days, { granularity, year }),
-      scope = granularity === 'year' ? '全部年份' : year + ' 年',
+      range = years.includes(state.range) ? state.range : RECENT,
+      shown = granularity === 'year' ? days : daysInRange(days, range),
+      buckets = buildBuckets(E, days, { granularity, range, until: formatChatDayKey(Date.now()).slice(0, 7) }),
+      scope = granularity === 'year' ? '全部年份' : range === RECENT ? '最近 12 个月' : range + ' 年',
       period = PERIOD_LABEL[granularity],
-      scopeIndex = mergedIndex(E, granularity === 'year' ? days : annual);
+      scopeIndex = mergedIndex(E, shown);
 
     /** 点图表或表格里的时段：展开日历并定位到该时段的第一个有记录日。 */
     const selectBucket = bucket => {
@@ -87,9 +89,10 @@ export function createDailyPage(app) {
           'div',
           { className: 'rn-annual-head' },
           muted(
-            granularity === 'year'
-              ? years.length + ' 个年份'
-              : `${annual.length} 个有记录日 · ${annual.filter(day => day.affinityScore !== null).length} 天已评分（对方有回合）`
+            [
+              shown.length ? `${shown[0].date} 至 ${shown.at(-1).date}` : '暂无带日期的记录',
+              `${shown.filter(day => day.affinityScore !== null).length} 天已评分（对方有回合）`
+            ].join(' · ')
           ),
           h(
             'div',
@@ -103,10 +106,10 @@ export function createDailyPage(app) {
             ),
             granularity !== 'year' &&
               select(
-                '年份',
-                year,
-                (years.length ? years : [year]).map(value => [value, value + ' 年']),
-                state.setYear
+                '范围',
+                range,
+                [[RECENT, '最近 12 个月'], ...years.map(value => [value, value + ' 年'])],
+                state.setRange
               )
           )
         ),
@@ -114,10 +117,10 @@ export function createDailyPage(app) {
           'div',
           { className: 'rn-metrics rn-annual-figures' },
           ...[
-            [annual.length + ' 天', '有记录日'],
-            [annual.reduce((sum, day) => sum + day.messages.length, 0).toLocaleString() + ' 条', '双方消息'],
+            [shown.length + ' 天', '有记录日'],
+            [shown.reduce((sum, day) => sum + day.messages.length, 0).toLocaleString() + ' 条', '双方消息'],
             [scopeIndex === null ? '未评分' : scopeIndex + ' / 100', '关系指数（' + scope + '）'],
-            [buckets.filter(bucket => bucket.averageAffinity === null).length + ' 个', '无记录时段（缺口）']
+            [buckets.filter(bucket => bucket.averageAffinity === null).length + ' 个', '无记录或未评分的时段']
           ].map(([value, label]) =>
             h(
               'div',
@@ -144,8 +147,9 @@ export function createDailyPage(app) {
             'section',
             { className: 'rn-annual-card' },
             h('h3', null, period + '双方消息量'),
-            charts.messageLegend(view),
-            charts.messageChart(view)
+            muted('双方各发出多少条消息；点柱子可查看那段时间的日历'),
+            charts.messageChart(view),
+            charts.messageLegend(view)
           )
         ),
         h(

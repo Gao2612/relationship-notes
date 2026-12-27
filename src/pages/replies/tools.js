@@ -15,7 +15,7 @@ export function createTools(app, { saveImage, imageInput }) {
     return h(
       'div',
       {
-        className: 'rn-session-photo',
+        className: 'rn-session-photo' + (photo ? '' : ' empty'),
         role: 'button',
         tabIndex: 0,
         'aria-label': photo ? '点击更换会话展示图片' : '选择会话展示图片',
@@ -32,8 +32,7 @@ export function createTools(app, { saveImage, imageInput }) {
         : h(
             'div',
             { className: 'rn-session-photo-empty' },
-            h('span', { 'aria-hidden': true }, '▧'),
-            h('span', null, '选择一张图片作为会话展示'),
+            h('span', null, '会话展示图片'),
             button('选择图片', e => {
               e.stopPropagation();
               pick();
@@ -85,7 +84,10 @@ export function createTools(app, { saveImage, imageInput }) {
       recomputing = s.timelineAnalysisContact === contact.id;
     return h(
       'aside',
-      { className: 'rn-session-right', style: { gridArea: 'right', display: 'grid', minWidth: 0 } },
+      {
+        className: 'rn-session-right' + (contact.sessionPhoto ? '' : ' no-photo'),
+        style: { gridArea: 'right', display: 'grid', minWidth: 0 }
+      },
       h(Photo, { s, contact }),
       h(
         'section',
@@ -118,8 +120,7 @@ export function createTools(app, { saveImage, imageInput }) {
         avatarInputs,
         recordOpen && h(Exchange, { s, onSaved: () => setRecordOpen(false) })
       ),
-      h(ManualEntry, { s, contact }),
-      s.status && h('p', { className: 'rn-session-status', role: 'status' }, s.status)
+      h(ManualEntry, { s, contact })
     );
   };
 }

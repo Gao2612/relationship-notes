@@ -25,10 +25,9 @@ export function createRelationStageView(React, E) {
       ['情绪分享轮次', result.metrics.emotionalSharingTurns],
       ['事后解释', result.metrics.repairs]
     ];
-    return h(
-      'section',
-      { className: 'rn-box' },
-      h('h2', null, '关系画像与阶段'),
+    const section = (title, ...children) => h('section', { className: 'rn-box' }, h('h2', null, title), ...children);
+    const overview = section(
+      '关系画像与阶段',
       h(
         'p',
         { className: 'rn-stage-current' },
@@ -69,14 +68,17 @@ export function createRelationStageView(React, E) {
               )
             ),
             h(
-              'dl',
-              { className: 'rn-stage-metrics' },
-              ...metrics.flatMap(([key, value]) => [
-                h('dt', { key }, key),
-                h('dd', { key: key + '-value' }, String(value))
-              ])
+              'div',
+              { className: 'rn-metrics' },
+              ...metrics.map(([name, value]) =>
+                h('div', { className: 'rn-metric', key: name }, h('span', null, name), h('strong', null, String(value)))
+              )
             )
           ),
+      h('p', { className: 'rn-muted' }, result.disclaimer)
+    );
+    const portrait = section(
+      '你眼中的这段关系',
       h(
         'div',
         { className: 'rn-form' },
@@ -129,14 +131,17 @@ export function createRelationStageView(React, E) {
           },
           '保存关系画像'
         )
-      ),
+      )
+    );
+    const override = section(
+      '手动设定阶段',
       h(
         'div',
         { className: 'rn-form' },
         h(
           'label',
           null,
-          '手动设定阶段',
+          '阶段',
           h(
             'select',
             { value: stage, 'aria-label': '手动设定阶段', onChange: event => setStage(event.target.value) },
@@ -166,8 +171,8 @@ export function createRelationStageView(React, E) {
         ),
         result.manual &&
           h('button', { type: 'button', onClick: () => onAction({ type: 'clearStage' }) }, '清除手动设定')
-      ),
-      h('p', { className: 'rn-muted' }, result.disclaimer)
+      )
     );
+    return h('div', { className: 'rn-stage' }, overview, h('div', { className: 'rn-stage-forms' }, portrait, override));
   };
 }

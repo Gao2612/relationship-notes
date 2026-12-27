@@ -1,4 +1,4 @@
-// 页头：当前联系人、关系脉搏、切换联系人与设置入口。
+// 页头：当前联系人（多位时点名字即可切换）、关系脉搏与设置入口。
 import { formatChatDayKey } from '../../ui/format.js';
 import { createSettingsMenu } from './settings-menu.js';
 
@@ -6,7 +6,7 @@ const PULSE_MAX_MESSAGES = 40000;
 
 export function createHeader(app) {
   const { React, h, E, nav, mediaUrl } = app,
-    { button, select, Icon } = app.ui;
+    { button, Icon } = app.ui;
   const SettingsMenu = createSettingsMenu(app);
 
   function HeadSummary({ contact }) {
@@ -87,7 +87,30 @@ export function createHeader(app) {
     );
   }
 
-  return function Header({ s, contact, group }) {
+  /**
+   * 多位联系人时，名字本身就是切换器：透明的原生下拉框盖在名字上，
+   * 手机上弹出系统选择器，也不再另占一格宽度。
+   */
+  const NameSwitcher = ({ s, contact }) =>
+    h(
+      'span',
+      { className: 'rn-identity-switch' },
+      h('strong', { className: 'rn-identity-name' }, contact ? contact.target : '请选择联系人'),
+      h('span', { className: 'rn-identity-caret', 'aria-hidden': true }),
+      h(
+        'select',
+        {
+          'aria-label': '切换联系人',
+          title: '切换联系人',
+          value: s.selectedId,
+          onChange: e => app.contacts.choose(e.target.value)
+        },
+        !contact && h('option', { value: '' }, '请选择联系人'),
+        ...s.contacts.map(c => h('option', { key: c.id, value: c.id }, c.target + (c.isSample ? '（示例）' : '')))
+      )
+    );
+
+  return function Header({ s, contact }) {
     return h(
       'header',
       { className: 'rn-head' },
@@ -104,8 +127,9 @@ export function createHeader(app) {
         h(
           'div',
           { className: 'rn-identity' },
-          h('div', { className: 'rn-breadcrumb' }, '关系手记 / ' + group.label),
-          h('strong', { className: 'rn-identity-name' }, contact ? contact.target : '关系手记'),
+          s.contacts.length > 1
+            ? h(NameSwitcher, { s, contact })
+            : h('strong', { className: 'rn-identity-name' }, contact ? contact.target : '关系手记'),
           contact
             ? h(HeadSummary, { contact })
             : h('p', { className: 'rn-head-sub' }, h('span', null, '导入一段聊天，开始记录你们的关系'))
@@ -120,13 +144,6 @@ export function createHeader(app) {
             h(React.Fragment, null, h(Icon, { name: 'import', size: 18 }), '导入聊天'),
             () => nav('import', 'file'),
             { className: 'primary' }
-          ),
-        s.contacts.length > 1 &&
-          select(
-            '切换联系人',
-            s.selectedId,
-            [['', '请选择联系人'], ...s.contacts.map(c => [c.id, c.target + (c.isSample ? '（示例）' : '')])],
-            app.contacts.choose
           ),
         h(SettingsMenu)
       )

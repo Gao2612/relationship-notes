@@ -9,6 +9,7 @@ import { createGoalsPage } from './goals.js';
 import { createImportPage } from './import.js';
 import { createProfilePage } from './profile.js';
 import { createSettingsPage } from './settings/index.js';
+import { createHeader } from './shell/header.js';
 
 const chat = contactOf([
   message('我', '周末去哪玩？', '2026-11-02 09:00'),
@@ -83,4 +84,33 @@ test('the backup section describes what each option includes', () => {
   assert.match(html, /1 位联系人 · 3 条聊天记录 · 0 条行动计划/);
   assert.match(html, /a\.txt · 新增 3 条/);
   assert.match(html, /撤销清除/);
+});
+
+test('several contacts: the name in the header is the switcher', () => {
+  const app = createTestApp(),
+    header = state =>
+      renderToStaticMarkup(React.createElement(createHeader(app), { s: state, contact: state.contacts[0] })),
+    one = chat,
+    two = { ...chat, id: 'second', target: '小林' };
+  assert.doesNotMatch(header({ contacts: [one], selectedId: one.id }), /切换联系人/);
+  const html = header({ contacts: [one, two], selectedId: one.id });
+  assert.match(html, /<select aria-label="切换联系人"/);
+  assert.match(html, /小林/);
+});
+
+test('pending facts are counted per tab, opened by default and can be accepted in place', () => {
+  const fact = (field, value) => ({ uid: field, field, value, status: 'pending', manual: true });
+  const html = tab =>
+    render(createProfilePage, tab, {
+      contacts: [{ ...chat, profileSummary: [fact('plans', '下周去看展'), fact('interests', '摄影')] }]
+    });
+  assert.match(html('basic'), /待确认 1/);
+  assert.match(html('basic'), /近期计划[\s\S]*下周去看展[\s\S]*采用/, '近期计划也有自己的分类');
+  assert.match(html('interests'), /待确认 1[\s\S]*摄影/);
+});
+
+test('the narrow-screen score table names every cell', () => {
+  const html = render(createBehaviorPage, 'basis');
+  for (const label of ['规则观测', '证据量 n', '权重', '命中原文'])
+    assert.ok(html.includes(`data-label="${label}"`), label);
 });

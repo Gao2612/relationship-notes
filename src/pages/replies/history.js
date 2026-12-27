@@ -109,7 +109,17 @@ export function createHistory(app, { avatar }) {
       [start, setStart] = React.useState(latestStart),
       pane = React.useRef(null),
       anchor = React.useRef(null),
-      restored = React.useRef('');
+      restored = React.useRef(''),
+      /** 是否停在最新一条：草稿区展开、消息渲染出实际高度后，都要继续停在底部。 */
+      pinned = React.useRef(true);
+    const toBottom = (frames = 6) => {
+      const node = pane.current;
+      if (!node) return;
+      pinned.current = true;
+      node.scrollTop = node.scrollHeight;
+      // 屏外消息按估算高度占位（content-visibility），露出后总高会变，再校正几帧。
+      if (frames) requestAnimationFrame(() => toBottom(frames - 1));
+    };
     const topOf = node => node.getBoundingClientRect().top - pane.current.getBoundingClientRect().top;
     const rowAt = index => pane.current?.querySelector('[data-message-index="' + index + '"]');
 
@@ -118,7 +128,7 @@ export function createHistory(app, { avatar }) {
       if (!node) return;
       if (restored.current !== resetKey) {
         restored.current = resetKey;
-        node.scrollTop = node.scrollHeight;
+        toBottom();
         return;
       }
       if (anchor.current) {
@@ -127,11 +137,21 @@ export function createHistory(app, { avatar }) {
         anchor.current = null;
         return;
       }
-      node.scrollTop = searching ? 0 : node.scrollHeight;
+      if (searching) node.scrollTop = 0;
+      else toBottom();
     }, [resetKey, count, draftShown, start, searching]);
     React.useEffect(() => {
       setStart(latestStart);
     }, [resetKey, count]);
+
+    React.useEffect(() => {
+      if (typeof ResizeObserver === 'undefined') return;
+      const observer = new ResizeObserver(() => {
+        if (pinned.current && pane.current) pane.current.scrollTop = pane.current.scrollHeight;
+      });
+      observer.observe(pane.current);
+      return () => observer.disconnect();
+    }, []);
 
     const shift = nextStart => {
       if (anchor.current || nextStart === start) return;
@@ -147,15 +167,14 @@ export function createHistory(app, { avatar }) {
       pane,
       onScroll() {
         const node = pane.current;
+        pinned.current = node.scrollHeight - node.scrollTop - node.clientHeight <= EDGE_PX;
         if (node.scrollTop <= EDGE_PX) shift(Math.max(0, start - CHUNK));
         else if (node.scrollHeight - node.scrollTop - node.clientHeight <= EDGE_PX && start + WINDOW < messages.length)
           shift(Math.min(latestStart, start + CHUNK));
       },
       showLatest() {
         setStart(latestStart);
-        requestAnimationFrame(() => {
-          if (pane.current) pane.current.scrollTop = pane.current.scrollHeight;
-        });
+        requestAnimationFrame(() => toBottom());
       },
       /** 渲染包含 index 的一段，再把它滚到顶部。 */
       showIndex(index) {

@@ -1,9 +1,35 @@
 // 「联系人档案」页：基本资料、兴趣偏好与关系阶段。
 import { formatChatTimestamp } from '../ui/format.js';
 
+const FIELDS = {
+  basic: [
+    ['city', '城市'],
+    ['job', '工作情况'],
+    ['daily', '生活习惯'],
+    ['recent', '最近近况'],
+    ['plans', '近期计划'],
+    ['agreement', '重要约定'],
+    ['style', '沟通风格（行为模式）'],
+    ['boundary', '明确边界'],
+    ['followup', '待跟进事项'],
+    ['inference', '可能解释（推测）']
+  ],
+  interests: [
+    ['interests', '兴趣爱好'],
+    ['preferences', '个人偏好']
+  ]
+};
+/** [键, 按钮文字, 包含的资料状态, 没有资料时的说明] */
+const VIEWS = [
+  ['active', '当前资料', ['active'], '暂无当前资料。'],
+  ['pending', '待确认', ['pending'], '暂无待确认资料。'],
+  ['history', '历史资料', ['archived', 'superseded'], '暂无历史资料。']
+];
+const STATUS_LABELS = { active: '当前', archived: '已归档', superseded: '历史情况', pending: '待确认' };
+
 export function createProfilePage(app) {
   const { React, h, E, views } = app,
-    { box, button, muted, select, empty, source } = app.ui;
+    { box, button, muted, empty, source } = app.ui;
 
   return function ProfilePage({ contact, tab, s }) {
     React.useEffect(() => {
@@ -12,62 +38,42 @@ export function createProfilePage(app) {
     }, [contact?.id, contact?.profileNeedsRefresh, s.profileBusy]);
     const [editing, setEditing] = React.useState(null),
       [editValue, setEditValue] = React.useState(''),
-      [addField, setAddField] = React.useState('daily'),
       [editMode, setEditMode] = React.useState('edit'),
       [effectiveAt, setEffectiveAt] = React.useState(''),
-      [view, setView] = React.useState('active'),
+      [chosenView, setView] = React.useState(null),
       [undo, setUndo] = React.useState(null);
     React.useEffect(() => {
       setEditing(null);
-      setView('active');
+      setView(null);
       setUndo(null);
     }, [contact?.id, tab]);
     if (!contact) return empty();
     if (tab === 'stage')
-      return box(
-        contact.target + (contact.isSample ? ' · 虚构示例' : ''),
-        h(views.RelationStageView, {
-          contact,
-          onAction: action =>
-            app.contacts.update(contact.id, c => E.changeRelationProfile(c, action), {
-              status: '关系画像与阶段已保存。'
-            }),
-          onEvidence: ref => app.contacts.showEvidence(contact.id, ref)
-        })
-      );
-    const fields =
-        tab === 'basic'
-          ? [
-              ['city', '城市'],
-              ['job', '工作情况'],
-              ['daily', '生活习惯'],
-              ['recent', '最近近况'],
-              ['agreement', '重要约定'],
-              ['style', '沟通风格（行为模式）'],
-              ['boundary', '明确边界'],
-              ['followup', '待跟进事项'],
-              ['inference', '可能解释（推测）']
-            ]
-          : [
-              ['interests', '兴趣爱好'],
-              ['preferences', '个人偏好']
-            ],
+      return h(views.RelationStageView, {
+        contact,
+        onAction: action =>
+          app.contacts.update(contact.id, c => E.changeRelationProfile(c, action), {
+            status: '关系画像与阶段已保存。'
+          }),
+        onEvidence: ref => app.contacts.showEvidence(contact.id, ref)
+      });
+    const fields = FIELDS[tab] || FIELDS.basic,
       all = E.profileRows(contact),
-      facts = all.filter(
-        f =>
-          (f.manual || E.supportedProfileSummary(f)) &&
-          (view === 'active'
-            ? f.status === 'active'
-            : view === 'pending'
-              ? f.status === 'pending'
-              : ['archived', 'superseded'].includes(f.status))
-      );
+      // 数量与列表用同一批资料：只算本标签的分类，否则会出现“待确认 1”却什么都看不到。
+      listed = all.filter(
+        f => fields.some(([field]) => field === f.field) && (f.manual || E.supportedProfileSummary(f))
+      ),
+      byView = Object.fromEntries(
+        VIEWS.map(([key, , statuses]) => [key, listed.filter(f => statuses.includes(f.status))])
+      ),
+      // 还没有当前资料但有待确认的资料时，直接打开待确认。
+      view = chosenView || (!byView.active.length && byView.pending.length ? 'pending' : 'active'),
+      facts = byView[view];
     const act = action => app.contacts.update(contact.id, c => E.changeProfile(c, action));
     const open = (fact, mode) => {
-      setEditing(fact?.uid || 'new');
+      setEditing(fact.uid);
       setEditMode(mode);
-      setEditValue(mode === 'update' ? '' : fact?.value || '');
-      setAddField(fact?.field || fields[0][0]);
+      setEditValue(mode === 'update' ? '' : fact.value);
       setEffectiveAt(
         new Date().toLocaleString('sv-SE', { timeZone: 'Asia/Shanghai', hour12: false }).slice(0, 16).replace(' ', 'T')
       );
@@ -75,9 +81,8 @@ export function createProfilePage(app) {
     const save = () => {
       if (!editValue.trim()) return;
       act({
-        type: editing === 'new' ? 'add' : editMode,
+        type: editMode,
         uid: editing,
-        field: addField,
         value: editValue,
         effectiveAt: effectiveAt ? effectiveAt.replace('T', ' ') : undefined
       });
@@ -86,7 +91,6 @@ export function createProfilePage(app) {
     const editor = h(
       'div',
       { className: 'rn-profile-editor' },
-      editing === 'new' && select('资料分类', addField, fields, setAddField),
       h(
         'label',
         null,
@@ -100,7 +104,7 @@ export function createProfilePage(app) {
           placeholder: '填写准确的资料内容'
         })
       ),
-      (editMode === 'update' || editing === 'new') &&
+      editMode === 'update' &&
         h(
           'label',
           null,
@@ -114,14 +118,8 @@ export function createProfilePage(app) {
         button('取消', () => setEditing(null))
       )
     );
-    const statusLabels = { active: '当前', archived: '已归档', superseded: '历史情况', pending: '待确认' };
     return box(
-      contact.target + (contact.isSample ? ' · 虚构示例' : ''),
-      h(views.ProfileLifecycleView, {
-        contact,
-        onAction: act,
-        onEvidence: ref => app.contacts.showEvidence(contact.id, ref)
-      }),
+      tab === 'interests' ? '兴趣与偏好' : '基本资料',
       contact.profileNeedsRefresh &&
         h(
           'div',
@@ -133,18 +131,14 @@ export function createProfilePage(app) {
       h(
         'div',
         { className: 'rn-profile-filters' },
-        ...['active', 'pending', 'history'].map(key =>
+        ...VIEWS.map(([key, label]) =>
           button(
-            key === 'active'
-              ? '当前资料'
-              : key === 'pending'
-                ? '待确认 ' + all.filter(f => f.status === 'pending').length
-                : '历史资料',
+            key === 'active' ? label : `${label} ${byView[key].length}`,
             () => {
               setView(key);
               setEditing(null);
             },
-            { 'aria-pressed': view === key }
+            { key, 'aria-pressed': view === key }
           )
         )
       ),
@@ -158,7 +152,6 @@ export function createProfilePage(app) {
             setUndo(null);
           })
         ),
-      editing === 'new' && editor,
       ...fields.map(([field, label]) => {
         const rows = facts.filter(f => f.field === field);
         if (!rows.length) return null;
@@ -176,45 +169,39 @@ export function createProfilePage(app) {
                 h(
                   'small',
                   null,
-                  statusLabels[f.status],
+                  STATUS_LABELS[f.status],
                   f.confirmed ? ' · 已确认' : '',
                   f.field === 'inference' ? ' · 推测，不代表真实想法' : '',
                   f.provenance === 'model' ? ' · 模型提议' : '',
                   Number.isFinite(f.confidence) ? ' · 可信度 ' + Math.round(f.confidence * 100) + '%' : ''
                 ),
-                h(
-                  'details',
-                  { className: 'rn-profile-menu' },
-                  h('summary', { 'aria-label': '资料操作', title: '资料操作' }, '⋯'),
+                f.status !== 'pending' &&
                   h(
-                    'div',
-                    { className: 'rn-profile-menu-items' },
-                    ...(f.status === 'active'
-                      ? [
-                          button('编辑纠错', () => open(f, 'edit')),
-                          button('更新近况', () => open(f, 'update')),
-                          button('归档', () => act({ type: 'archive', uid: f.uid }))
-                        ]
-                      : f.status === 'pending'
+                    'details',
+                    { className: 'rn-profile-menu' },
+                    h('summary', { 'aria-label': '资料操作', title: '资料操作' }, '⋯'),
+                    h(
+                      'div',
+                      { className: 'rn-profile-menu-items' },
+                      ...(f.status === 'active'
                         ? [
-                            button('采用并替换当前资料', () =>
-                              act({ type: 'accept', uid: f.uid, replaceCurrent: true })
-                            ),
-                            button('作为补充采用', () => act({ type: 'accept', uid: f.uid })),
-                            button('编辑后采用', () => open(f, 'edit'))
+                            button('编辑纠错', () => open(f, 'edit')),
+                            button('更新近况', () => open(f, 'update')),
+                            button('归档', () => act({ type: 'archive', uid: f.uid }))
                           ]
                         : [
                             button('恢复并替换后续版本', () => act({ type: 'restore', uid: f.uid })),
                             button('恢复并保留现有资料', () => act({ type: 'restore', uid: f.uid, keepBoth: true }))
                           ]),
-                    button('删除', () => {
-                      act({ type: 'delete', uid: f.uid });
-                      setUndo(f.uid);
-                    })
+                      button('删除', () => {
+                        act({ type: 'delete', uid: f.uid });
+                        setUndo(f.uid);
+                      })
+                    )
                   )
-                )
               ),
               f.status === 'pending' &&
+                all.some(old => old.field === f.field && old.status === 'active') &&
                 h(
                   'div',
                   { className: 'rn-profile-comparison' },
@@ -225,6 +212,20 @@ export function createProfilePage(app) {
                   h('small', null, '新提取的资料')
                 ),
               editing === f.uid ? editor : h('p', null, f.value),
+              f.status === 'pending' &&
+                editing !== f.uid &&
+                h(
+                  'div',
+                  { className: 'rn-actions rn-pending-actions' },
+                  all.some(old => old.field === f.field && old.status === 'active') &&
+                    button('采用并替换当前资料', () => act({ type: 'accept', uid: f.uid, replaceCurrent: true })),
+                  button('采用', () => act({ type: 'accept', uid: f.uid }), { className: 'primary' }),
+                  button('编辑后采用', () => open(f, 'edit')),
+                  button('删除', () => {
+                    act({ type: 'delete', uid: f.uid });
+                    setUndo(f.uid);
+                  })
+                ),
               f.effectiveAt &&
                 h(
                   'small',
@@ -262,7 +263,19 @@ export function createProfilePage(app) {
         );
       }),
       !facts.length &&
-        muted(view === 'active' ? '暂无当前资料。' : view === 'pending' ? '暂无待确认资料。' : '暂无历史资料。')
+        h(
+          'div',
+          { className: 'rn-blank' },
+          muted(VIEWS.find(([key]) => key === view)[3]),
+          view === 'active' &&
+            byView.pending.length > 0 &&
+            button(`查看 ${byView.pending.length} 条待确认资料`, () => setView('pending'), { className: 'primary' })
+        ),
+      h(views.ProfileLifecycleView, {
+        contact,
+        onAction: act,
+        onEvidence: ref => app.contacts.showEvidence(contact.id, ref)
+      })
     );
   };
 }

@@ -91,7 +91,7 @@ export function createEvidencePage(app) {
       ...view.items.map(item =>
         h(
           'article',
-          { className: 'rn-message', key: item.id },
+          { className: 'rn-message rn-evidence-item', key: item.id },
           h('strong', null, item.label),
           h('blockquote', null, item.quote),
           source(item.message)
@@ -101,9 +101,10 @@ export function createEvidencePage(app) {
       h(
         'div',
         { className: 'rn-evidence-pager' },
-        button('上一页', () => state.setPage(view.page - 1), { disabled: view.page <= 1 }),
-        h('span', { className: 'rn-evidence-page' }, `第 ${view.page} / ${view.pageCount} 页`),
-        button('下一页', () => state.setPage(view.page + 1), { disabled: view.page >= view.pageCount }),
+        view.pageCount > 1 && button('上一页', () => state.setPage(view.page - 1), { disabled: view.page <= 1 }),
+        view.pageCount > 1 && h('span', { className: 'rn-evidence-page' }, `第 ${view.page} / ${view.pageCount} 页`),
+        view.pageCount > 1 &&
+          button('下一页', () => state.setPage(view.page + 1), { disabled: view.page >= view.pageCount }),
         view.searching ? button('清除搜索', state.clearSearch) : null
       )
     );

@@ -15,12 +15,18 @@ export const COLORS = {
 const GAP_STROKE = '#9db3a4',
   GRID_STROKE = '#e7ece8';
 
-const xScale = count => index => LEFT + (count <= 1 ? WIDTH / 2 : (index * WIDTH) / (count - 1));
+/** 首尾时段离坐标轴留出的距离，柱子和数字不会压到纵轴刻度。 */
+const INSET = 24,
+  PLOT = WIDTH - INSET * 2;
+const xScale = count => index => LEFT + INSET + (count <= 1 ? PLOT / 2 : (index * PLOT) / (count - 1));
 
-const axisLabel = (label, granularity) =>
-  granularity === 'day'
-    ? Number(label.slice(5, 7)) + '/' + Number(label.slice(8, 10))
-    : label.replace(' 月', '').replace(' 年', '');
+/** 日写成 月/日；跨年的月份（YYYY-MM）只在一月带上年份。 */
+function axisLabel(label, granularity) {
+  if (granularity === 'day') return Number(label.slice(5, 7)) + '/' + Number(label.slice(8, 10));
+  const month = /^(\d{4})-(\d{2})$/.exec(label);
+  if (month) return month[2] === '01' ? month[1].slice(2) + '/1' : String(Number(month[2]));
+  return label.replace(/ [月年]$/, '');
+}
 
 /** 横轴只标部分时段，避免文字重叠；月视图固定 12 个，全部标出。 */
 function labelledIndexes(count, granularity) {
@@ -187,9 +193,8 @@ export function createCharts({ h, ui: { button, muted } }) {
               x: x(index),
               y: y(value) - 9,
               textAnchor: 'middle',
-              fontSize: daily ? 10 : 11,
               fontWeight: 600,
-              fill: 'var(--rn-chart-text,#3f5f45)'
+              style: { fill: 'var(--rn-chart-text,#3f5f45)' }
             },
             value
           )
@@ -236,7 +241,7 @@ export function createCharts({ h, ui: { button, muted } }) {
     const max = Math.max(1, ...buckets.map(bucket => Math.max(bucket.self, bucket.target))),
       bottom = TOP + HEIGHT,
       x = xScale(buckets.length),
-      slot = buckets.length > 1 ? WIDTH / (buckets.length - 1) : WIDTH,
+      slot = buckets.length > 1 ? PLOT / (buckets.length - 1) : PLOT,
       width = Math.max(2, Math.min(16, slot * 0.34)),
       labelled = labelledIndexes(buckets.length, granularity);
     const grid = [...new Set([0, Math.round(max / 2), max])].map(value => {
@@ -279,15 +284,16 @@ export function createCharts({ h, ui: { button, muted } }) {
           )
         ),
         ...bars.map(bar =>
-          bucket.self || bucket.target
+          // 时段多时数字会互相重叠，只保留柱子；具体条数在悬停提示和数据表里。
+          (bucket.self || bucket.target) && buckets.length <= 12
             ? h(
                 'text',
                 {
                   x: bar.middle,
                   y: bottom - bar.height - 4,
                   textAnchor: 'middle',
-                  fontSize: 8.5,
-                  fill: `var(${bar.text})`
+                  className: 'rn-bar-value',
+                  style: { fill: `var(${bar.text})` }
                 },
                 bar.count
               )
@@ -300,9 +306,9 @@ export function createCharts({ h, ui: { button, muted } }) {
     return chart(
       {
         id: 'bar',
-        label: title + '双方消息量柱状图：绿色为' + self + '，蓝色为' + target,
+        label: title + '双方消息量柱状图：深色为' + self + '，浅色为' + target,
         title: title + '双方消息量',
-        description: '每个时段两根柱，绿色为' + self + '的消息条数，蓝色为' + target + '的消息条数。'
+        description: '每个时段两根柱，深色为' + self + '的消息条数，浅色为' + target + '的消息条数。'
       },
       ...grid,
       ...groups
